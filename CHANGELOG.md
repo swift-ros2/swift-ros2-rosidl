@@ -4,6 +4,16 @@
 
 ### Added
 
+- `ROS2DescribedMessage` in `SwiftROS2Messages`. Every generated message, service request and
+  response, and action part conforms: `rosTypeName`; `fields`, each field's ROS name
+  (`angle_min`), `ROS2FieldType`, default value and the distributions that have it; `constants`;
+  `value(ofFieldAt:)` and `value(ofField:)`, a field of a message as a `ROS2FieldValue` without
+  reflection (an array as a `ROS2ArrayValue` that reads its elements in place); and
+  `messageDefinition(for:)`, the definition of one distribution with every message type it
+  reaches, in the `ros2msg` form that rosbag2 and MCAP store as a channel's schema.
+- `swift-ros2-gen --emit-type-lists` writes `<Package>MessageTypes.swift` per emitted package,
+  an enum whose `all` lists the package's message types sorted by ROS type name. The build
+  plugin does not pass it.
 - `CDRDecoder.read<T>Array(count:)` for `bool`, `int8`, `uint8`, `int16`, `uint16`, `int32`,
   `uint32`, `int64` and `uint64` (`float32` and `float64` had one), and
   `readByteSequenceCount()`, the length of a `uint8[]` with the byte-sequence cap of
