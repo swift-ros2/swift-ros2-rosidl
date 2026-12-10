@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `CDRDecoder.read<T>Array(count:)` for `bool`, `int8`, `uint8`, `int16`, `uint16`, `int32`,
+  `uint32`, `int64` and `uint64` (`float32` and `float64` had one), and
+  `readByteSequenceCount()`, the length of a `uint8[]` with the byte-sequence cap of
+  `readUInt8Sequence()`; `CDREncoder.write<T>Array(_:)` for all eleven. They align once, before
+  the first element, check the whole length before allocating, and copy the elements in one
+  pass on a little-endian host; an empty array writes and reads nothing, not even padding.
+
+### Changed
+
+- Generated code writes and reads an array or sequence of fixed-width primitives with one of
+  these calls instead of a call per element. On x86-64 Linux (release build), a 4000×4000
+  `nav_msgs/OccupancyGrid` decodes in 1.4 ms instead of 51 ms and encodes in 1.3 ms instead of
+  670 ms, a 640×480 `rgb8` `sensor_msgs/Image` decodes in 27 µs instead of 90 µs, a 1440-point
+  `sensor_msgs/LaserScan` in 0.6 µs instead of 16 µs, and an `Imu` encodes in 1.3 µs instead of
+  2.5 µs. A `uint8[]` is read into its array with one copy instead of two. Strings, bounded
+  strings and nested messages keep the loop. The wire bytes do not change. The existing
+  `readFloat64Array`, `readFloat32Array`, the typed sequence helpers and their writers use the
+  same path.
+
 ## 1.2.0
 
 Actions and services whose IDL differs between distributions are merged across them, as
