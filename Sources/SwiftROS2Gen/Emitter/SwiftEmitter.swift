@@ -855,6 +855,10 @@ public enum SwiftEmitter {
             out +=
                 "                field: \"\(field.swiftName)\", expected: \(length), actual: \(field.swiftName).count)\n"
             out += "        }\n"
+            if let writer = bulkWriterCall(element) {
+                out += "        encoder.\(writer)(\(field.swiftName))\n"
+                return out
+            }
             out += "        for v in \(field.swiftName) {\n"
             out += elementEncodeLines(element, value: "v", field: field.swiftName, indent: "            ")
             out += "        }\n"
@@ -880,6 +884,10 @@ public enum SwiftEmitter {
                 return out
             }
             out += "        encoder.writeUInt32(UInt32(\(field.swiftName).count))\n"
+            if let writer = bulkWriterCall(element) {
+                out += "        encoder.\(writer)(\(field.swiftName))\n"
+                return out
+            }
             out += "        for v in \(field.swiftName) {\n"
             out += elementEncodeLines(element, value: "v", field: field.swiftName, indent: "            ")
             out += "        }\n"
@@ -899,6 +907,9 @@ public enum SwiftEmitter {
             let n = nestedNameOverrides[key] ?? swiftStructName(typeName: typeName)
             return "        self.\(field.swiftName) = try \(n)(from: decoder)\n"
         case .array(let element, let length):
+            if let reader = bulkReaderCall(element) {
+                return "        self.\(field.swiftName) = try decoder.\(reader)(count: \(length))\n"
+            }
             // Wrap in a `do { ... }` block so the local `out` and `count`
             // variables don't collide with peers when the message has
             // multiple array / sequence fields (e.g. sensor_msgs/Imu).
@@ -917,7 +928,23 @@ public enum SwiftEmitter {
             // Byte-payload fast path mirroring the encoder: pull the entire
             // sequence with a single `Data` slice and bridge to `[UInt8]`.
             if isUInt8Like(element) {
-                return "        self.\(field.swiftName) = Array(try decoder.readUInt8Sequence())\n"
+                return
+                    "        self.\(field.swiftName) = try decoder.readUInt8Array(count: decoder.readByteSequenceCount())\n"
+            }
+            if let reader = bulkReaderCall(element) {
+                guard let upper = upperBound else {
+                    return
+                        "        self.\(field.swiftName) = try decoder.\(reader)(count: decoder.readSequenceCount())\n"
+                }
+                var out = "        do {\n"
+                out += "            let count = try decoder.readSequenceCount()\n"
+                out += "            guard count <= \(upper) else {\n"
+                out +=
+                    "                throw CDRDecodingError.sequenceTooLarge(elements: UInt32(count), max: \(upper))\n"
+                out += "            }\n"
+                out += "            self.\(field.swiftName) = try decoder.\(reader)(count: count)\n"
+                out += "        }\n"
+                return out
             }
             let elemType = swiftType(element, nestedNameOverrides: nestedNameOverrides)
             let elem = elementDecodeExpr(element, nestedNameOverrides: nestedNameOverrides)
@@ -953,6 +980,38 @@ public enum SwiftEmitter {
             return p == .uint8 || p == .byte
         }
         return false
+    }
+
+    /// The `CDREncoder` method that writes every element of an array or sequence of `element` in
+    /// one call (`writeFloat64Array`), or nil for an element written one at a time: a string, a
+    /// bounded string or a nested message.
+    static func bulkWriterCall(_ element: FieldType) -> String? {
+        bulkScalarName(element).map { "write\($0)Array" }
+    }
+
+    /// The `CDRDecoder` method that reads `count` elements of an array or sequence of `element`
+    /// in one call (`readFloat64Array`), or nil for an element read one at a time.
+    static func bulkReaderCall(_ element: FieldType) -> String? {
+        bulkScalarName(element).map { "read\($0)Array" }
+    }
+
+    /// The scalar part of the codec's array method names for a fixed-width primitive element.
+    private static func bulkScalarName(_ element: FieldType) -> String? {
+        guard case .primitive(let p) = element else { return nil }
+        switch p {
+        case .bool: return "Bool"
+        case .byte, .uint8: return "UInt8"
+        case .char, .int8: return "Int8"
+        case .int16: return "Int16"
+        case .uint16: return "UInt16"
+        case .int32: return "Int32"
+        case .uint32: return "UInt32"
+        case .int64: return "Int64"
+        case .uint64: return "UInt64"
+        case .float32: return "Float32"
+        case .float64: return "Float64"
+        case .string, .wstring: return nil
+        }
     }
 
     /// Encode a single value (a primitive, nested message or bounded string field, or one element

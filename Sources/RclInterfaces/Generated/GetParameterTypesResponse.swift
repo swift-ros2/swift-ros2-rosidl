@@ -22,6 +22,6 @@ public struct GetParameterTypesResponse: ROS2Message, Equatable, Sendable {
     }
 
     public init(from decoder: CDRDecoder) throws {
-        self.types = Array(try decoder.readUInt8Sequence())
+        self.types = try decoder.readUInt8Array(count: decoder.readByteSequenceCount())
     }
 }
