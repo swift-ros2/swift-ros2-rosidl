@@ -33,6 +33,14 @@
   `readFloat64Array`, `readFloat32Array`, the typed sequence helpers and their writers use the
   same path.
 
+### Fixed
+
+- A sequence field keeps its default value, as rosidl does (#56): `int32[] values [1, 2, 3]`
+  generates `values: [Int32] = [1, 2, 3]` instead of `[]`, and the field's description carries
+  it. A bounded sequence's default may not hold more elements than its bound. A comma inside a
+  quoted string item of an array or sequence default no longer splits it, and an empty item
+  (`[1, , 2]`) is an error. Type hashes do not change.
+
 ## 1.2.0
 
 Actions and services whose IDL differs between distributions are merged across them, as

@@ -70,27 +70,23 @@ public enum IRBuilder {
         case .primitive(let p):
             return try parseConstantValue(expr, type: p, name: fieldName)
         case .array(let element, let length):
-            let trimmed = expr.trimmingCharacters(in: .whitespaces)
-            guard trimmed.hasPrefix("["), trimmed.hasSuffix("]") else {
-                throw IRBuildError(
-                    "default for array field '\(fieldName)' must be '[...]', got '\(expr)'"
-                )
-            }
-            let inside = String(trimmed.dropFirst().dropLast())
-            let items = inside.split(separator: ",").map {
-                $0.trimmingCharacters(in: .whitespaces)
-            }
+            let items = try listItems(expr, kind: "array", fieldName: fieldName)
             guard items.count == length else {
                 throw IRBuildError(
                     "default for '\(fieldName)' has \(items.count) elements, expected \(length)"
                 )
             }
-            let parsed = try items.map {
-                try parseDefault($0, for: element, fieldName: fieldName)
+            return .array(try items.map { try parseDefault($0, for: element, fieldName: fieldName) })
+        case .sequence(let element, let upperBound):
+            // rosidl keeps a sequence's default (`int32[] values [1, 2, 3]`); a bounded one
+            // may hold at most its bound.
+            let items = try listItems(expr, kind: "sequence", fieldName: fieldName)
+            if let upperBound, items.count > upperBound {
+                throw IRBuildError(
+                    "default for '\(fieldName)' has \(items.count) elements, exceeds bound \(upperBound)"
+                )
             }
-            return .array(parsed)
-        case .sequence:
-            return .empty
+            return .array(try items.map { try parseDefault($0, for: element, fieldName: fieldName) })
         case .boundedString(_, let upper):
             let stripped =
                 expr.hasPrefix("\"") && expr.hasSuffix("\"") && expr.count >= 2
@@ -105,6 +101,41 @@ public enum IRBuilder {
         case .nested:
             throw IRBuildError("nested field '\(fieldName)' cannot have a default value")
         }
+    }
+
+    /// The items of an array or sequence default, `[a, b, c]`, trimmed; `[]` has none. A comma
+    /// inside a quoted string (`["a, b", "c"]`) does not split it.
+    static func listItems(_ expr: String, kind: String, fieldName: String) throws -> [String] {
+        let trimmed = expr.trimmingCharacters(in: .whitespaces)
+        guard trimmed.hasPrefix("["), trimmed.hasSuffix("]") else {
+            throw IRBuildError(
+                "default for \(kind) field '\(fieldName)' must be '[...]', got '\(expr)'"
+            )
+        }
+        let inside = trimmed.dropFirst().dropLast()
+        if inside.allSatisfy(\.isWhitespace) { return [] }
+        var items: [String] = []
+        var current = ""
+        var quote: Character?
+        var escaped = false
+        for character in inside {
+            if escaped {
+                escaped = false
+            } else if character == "\\" && quote != nil {
+                escaped = true
+            } else if let open = quote {
+                if character == open { quote = nil }
+            } else if character == "\"" || character == "'" {
+                quote = character
+            } else if character == "," {
+                items.append(current.trimmingCharacters(in: .whitespaces))
+                current = ""
+                continue
+            }
+            current.append(character)
+        }
+        items.append(current.trimmingCharacters(in: .whitespaces))
+        return items
     }
 
     // MARK: - Constant values
