@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/msg/IntegerRange
-public struct IntegerRange: ROS2Message, Equatable, Sendable {
+public struct IntegerRange: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/msg/IntegerRange",
         typeHash: "RIHS01_f7b7fdc0f65f07702e099218e13288c3963bcb9345bde78b560e6cd19800fc5a"
@@ -35,5 +35,21 @@ public struct IntegerRange: ROS2Message, Equatable, Sendable {
         self.fromValue = try decoder.readInt64()
         self.toValue = try decoder.readInt64()
         self.step = try decoder.readUInt64()
+    }
+
+    public static let rosTypeName = "rcl_interfaces/msg/IntegerRange"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "from_value", type: .int64),
+        ROS2Field(name: "to_value", type: .int64),
+        ROS2Field(name: "step", type: .uint64),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(fromValue)
+        case 1: return .int(toValue)
+        case 2: return .uint(step)
+        default: return nil
+        }
     }
 }

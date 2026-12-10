@@ -6,7 +6,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/msg/ParameterEvent
-public struct ParameterEvent: ROS2Message, Equatable, Sendable {
+public struct ParameterEvent: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/msg/ParameterEvent",
         typeHash: "RIHS01_043e627780fcad87a22d225bc2a037361dba713fca6a6b9f4b869a5aa0393204"
@@ -78,6 +78,26 @@ public struct ParameterEvent: ROS2Message, Equatable, Sendable {
                 out.append(try Parameter(from: decoder))
             }
             self.deletedParameters = out
+        }
+    }
+
+    public static let rosTypeName = "rcl_interfaces/msg/ParameterEvent"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "stamp", type: .message(Time.self)),
+        ROS2Field(name: "node", type: .string(maxLength: nil)),
+        ROS2Field(name: "new_parameters", type: .sequence(.message(Parameter.self), maxLength: nil)),
+        ROS2Field(name: "changed_parameters", type: .sequence(.message(Parameter.self), maxLength: nil)),
+        ROS2Field(name: "deleted_parameters", type: .sequence(.message(Parameter.self), maxLength: nil)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(stamp)
+        case 1: return .string(node)
+        case 2: return .array(ROS2ArrayValue(newParameters))
+        case 3: return .array(ROS2ArrayValue(changedParameters))
+        case 4: return .array(ROS2ArrayValue(deletedParameters))
+        default: return nil
         }
     }
 }

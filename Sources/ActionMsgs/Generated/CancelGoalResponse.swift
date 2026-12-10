@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// action_msgs/srv/CancelGoal_Response
-public struct CancelGoalResponse: ROS2Message, Equatable, Sendable {
+public struct CancelGoalResponse: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "action_msgs/srv/CancelGoal_Response",
         typeHash: "RIHS01_35e682cf3f510e83c70a82a4aac888496dedee56773bf9d8e5e0aa81f9e1c960"
@@ -49,6 +49,26 @@ public struct CancelGoalResponse: ROS2Message, Equatable, Sendable {
                 out.append(try GoalInfo(from: decoder))
             }
             self.goalsCanceling = out
+        }
+    }
+
+    public static let rosTypeName = "action_msgs/srv/CancelGoal_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "return_code", type: .int8),
+        ROS2Field(name: "goals_canceling", type: .sequence(.message(GoalInfo.self), maxLength: nil)),
+    ]
+    public static let constants: [ROS2Constant] = [
+        ROS2Constant(name: "ERROR_NONE", type: .int8, value: "0"),
+        ROS2Constant(name: "ERROR_REJECTED", type: .int8, value: "1"),
+        ROS2Constant(name: "ERROR_UNKNOWN_GOAL_ID", type: .int8, value: "2"),
+        ROS2Constant(name: "ERROR_GOAL_TERMINATED", type: .int8, value: "3"),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(Int64(returnCode))
+        case 1: return .array(ROS2ArrayValue(goalsCanceling))
+        default: return nil
         }
     }
 }

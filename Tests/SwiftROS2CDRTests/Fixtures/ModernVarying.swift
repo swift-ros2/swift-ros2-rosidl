@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// fixture_msgs/msg/ModernVarying
-public struct ModernVarying: ROS2Message, Equatable, Sendable {
+public struct ModernVarying: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         let typeHash: String?
         if !distro.supportsTypeHash {
@@ -85,6 +85,26 @@ public struct ModernVarying: ROS2Message, Equatable, Sendable {
             self.sinceLyrical = try decoder.readFloat64()
         } else {
             self.sinceLyrical = 0.0
+        }
+    }
+
+    public static let rosTypeName = "fixture_msgs/msg/ModernVarying"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "a", type: .int32),
+        ROS2Field(name: "since_jazzy", type: .float32, since: .jazzy),
+        ROS2Field(name: "kilted_only", type: .uint8, defaultValue: "7", since: .kilted, until: .lyrical),
+        ROS2Field(name: "until_lyrical", type: .string(maxLength: nil), until: .lyrical),
+        ROS2Field(name: "since_lyrical", type: .float64, since: .lyrical),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(Int64(a))
+        case 1: return .float(Double(sinceJazzy))
+        case 2: return .uint(UInt64(kiltedOnly))
+        case 3: return .string(untilLyrical)
+        case 4: return .float(sinceLyrical)
+        default: return nil
         }
     }
 }

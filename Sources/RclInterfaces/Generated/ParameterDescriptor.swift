@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/msg/ParameterDescriptor
-public struct ParameterDescriptor: ROS2Message, Equatable, Sendable {
+public struct ParameterDescriptor: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/msg/ParameterDescriptor",
         typeHash: "RIHS01_52175dbfda6c51153101d33d2a9da05743f66f02d5ab2ca9ec4709b46b73d704"
@@ -97,6 +97,32 @@ public struct ParameterDescriptor: ROS2Message, Equatable, Sendable {
                 out.append(try IntegerRange(from: decoder))
             }
             self.integerRange = out
+        }
+    }
+
+    public static let rosTypeName = "rcl_interfaces/msg/ParameterDescriptor"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "name", type: .string(maxLength: nil)),
+        ROS2Field(name: "type", type: .uint8),
+        ROS2Field(name: "description", type: .string(maxLength: nil)),
+        ROS2Field(name: "additional_constraints", type: .string(maxLength: nil)),
+        ROS2Field(name: "read_only", type: .bool, defaultValue: "false"),
+        ROS2Field(name: "dynamic_typing", type: .bool, defaultValue: "false"),
+        ROS2Field(name: "floating_point_range", type: .sequence(.message(FloatingPointRange.self), maxLength: 1)),
+        ROS2Field(name: "integer_range", type: .sequence(.message(IntegerRange.self), maxLength: 1)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .string(name)
+        case 1: return .uint(UInt64(type))
+        case 2: return .string(description)
+        case 3: return .string(additionalConstraints)
+        case 4: return .bool(readOnly)
+        case 5: return .bool(dynamicTyping)
+        case 6: return .array(ROS2ArrayValue(floatingPointRange))
+        case 7: return .array(ROS2ArrayValue(integerRange))
+        default: return nil
         }
     }
 }

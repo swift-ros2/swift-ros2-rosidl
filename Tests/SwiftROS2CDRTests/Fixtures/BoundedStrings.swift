@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// fixture_msgs/msg/BoundedStrings
-public struct BoundedStrings: ROS2Message, Equatable, Sendable {
+public struct BoundedStrings: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/msg/BoundedStrings",
         typeHash: "RIHS01_a75be924b149e824df1e7fee4a1d9b9b40302cf1ca74a0af130688a5393e5a70"
@@ -79,6 +79,22 @@ public struct BoundedStrings: ROS2Message, Equatable, Sendable {
                 out.append(try decoder.readString(maxLength: 4))
             }
             self.tags = out
+        }
+    }
+
+    public static let rosTypeName = "fixture_msgs/msg/BoundedStrings"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "name", type: .string(maxLength: 5)),
+        ROS2Field(name: "pair", type: .array(.string(maxLength: 3), length: 2)),
+        ROS2Field(name: "tags", type: .sequence(.string(maxLength: 4), maxLength: 2)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .string(name)
+        case 1: return .array(ROS2ArrayValue(pair))
+        case 2: return .array(ROS2ArrayValue(tags))
+        default: return nil
         }
     }
 }

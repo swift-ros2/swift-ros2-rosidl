@@ -6,7 +6,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/msg/Log
-public struct Log: ROS2Message, Equatable, Sendable {
+public struct Log: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/msg/Log",
         typeHash: "RIHS01_e28ce254ca8abc06abf92773b74602cdbf116ed34fbaf294fb9f81da9f318eac"
@@ -67,5 +67,36 @@ public struct Log: ROS2Message, Equatable, Sendable {
         self.file = try decoder.readString()
         self.function = try decoder.readString()
         self.line = try decoder.readUInt32()
+    }
+
+    public static let rosTypeName = "rcl_interfaces/msg/Log"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "stamp", type: .message(Time.self)),
+        ROS2Field(name: "level", type: .uint8),
+        ROS2Field(name: "name", type: .string(maxLength: nil)),
+        ROS2Field(name: "msg", type: .string(maxLength: nil)),
+        ROS2Field(name: "file", type: .string(maxLength: nil)),
+        ROS2Field(name: "function", type: .string(maxLength: nil)),
+        ROS2Field(name: "line", type: .uint32),
+    ]
+    public static let constants: [ROS2Constant] = [
+        ROS2Constant(name: "DEBUG", type: .uint8, value: "10"),
+        ROS2Constant(name: "INFO", type: .uint8, value: "20"),
+        ROS2Constant(name: "WARN", type: .uint8, value: "30"),
+        ROS2Constant(name: "ERROR", type: .uint8, value: "40"),
+        ROS2Constant(name: "FATAL", type: .uint8, value: "50"),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(stamp)
+        case 1: return .uint(UInt64(level))
+        case 2: return .string(name)
+        case 3: return .string(msg)
+        case 4: return .string(file)
+        case 5: return .string(function)
+        case 6: return .uint(UInt64(line))
+        default: return nil
+        }
     }
 }

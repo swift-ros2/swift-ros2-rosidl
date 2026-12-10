@@ -9,7 +9,7 @@ while IFS= read -r line; do ARGS+=("$line"); done < <(bash Scripts/generator-arg
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 swift build --product swift-ros2-gen -c release >/dev/null
-.build/release/swift-ros2-gen "${ARGS[@]}" --output "$OUT/types" --emit-oracle-samples "$OUT/samples"
+.build/release/swift-ros2-gen "${ARGS[@]}" --emit-type-lists --output "$OUT/types" --emit-oracle-samples "$OUT/samples"
 for dir in "$OUT"/types/*/; do
   module=$(basename "$dir")
   rm -rf "Sources/$module/Generated"

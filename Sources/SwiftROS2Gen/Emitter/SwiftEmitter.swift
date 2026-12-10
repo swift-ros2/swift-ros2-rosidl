@@ -75,7 +75,9 @@ public enum SwiftEmitter {
         }
         let structName = structNameOverride ?? swiftStructName(typeName: ir.typeName)
         let conformance =
-            isNested ? "CDRCodable, Equatable, Sendable" : "ROS2Message, Equatable, Sendable"
+            isNested
+            ? "CDRCodable, ROS2DescribedMessage, Equatable, Sendable"
+            : "ROS2Message, ROS2DescribedMessage, Equatable, Sendable"
         out += "public struct \(structName): \(conformance) {\n"
 
         var preludeEmitted = false
@@ -193,8 +195,163 @@ public enum SwiftEmitter {
             }
             out += "    }\n"
         }
+        out += "\n"
+        out += emitDescription(ir, read: read, nestedNameOverrides: nestedNameOverrides)
         out += "}\n"
         return reindent(out, by: indent)
+    }
+
+    // MARK: - Description (ROS2DescribedMessage)
+
+    /// The members of a struct's `ROS2DescribedMessage` conformance: its ROS type name, its
+    /// fields and constants as the message definition declares them, and `value(ofFieldAt:)`,
+    /// which reads a field by its position without reflection.
+    static func emitDescription(
+        _ ir: MessageIR, read: Set<String>?, nestedNameOverrides: [String: String]
+    ) -> String {
+        var out = "    public static let rosTypeName = \"\(ir.rosTypeName)\"\n"
+        if ir.fields.isEmpty {
+            out += "    public static let fields: [ROS2Field] = []\n"
+        } else {
+            out += "    public static let fields: [ROS2Field] = [\n"
+            // swift-format keeps a trailing comma only in a list of more than one element.
+            let comma = ir.fields.count > 1 ? "," : ""
+            for field in ir.fields {
+                out += fieldDescriptionLines(
+                    field, read: read, nestedNameOverrides: nestedNameOverrides, suffix: comma)
+            }
+            out += "    ]\n"
+        }
+        if !ir.constants.isEmpty {
+            out += "    public static let constants: [ROS2Constant] = [\n"
+            for constant in ir.constants {
+                let type = fieldTypeExpression(.primitive(constant.type), nestedNameOverrides: [:])
+                let value = swiftStringLiteral(definitionLiteral(constant.value) ?? "")
+                out += wrappedCall(
+                    "ROS2Constant", arguments: ["name: \"\(constant.ros2Name)\"", "type: \(type)", "value: \(value)"],
+                    indent: "        ", suffix: ir.constants.count > 1 ? "," : "")
+            }
+            out += "    ]\n"
+        }
+        out += "\n"
+        if ir.fields.isEmpty {
+            out += "    public func value(ofFieldAt index: Int) -> ROS2FieldValue? { nil }\n"
+            return out
+        }
+        out += "    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {\n"
+        out += "        switch index {\n"
+        for (index, field) in ir.fields.enumerated() {
+            // The parameter is `index`: a field of that name is read through `self`.
+            let value = field.swiftName == "index" ? "self.index" : field.swiftName
+            out += "        case \(index): return \(fieldValueExpression(field.type, value: value))\n"
+        }
+        out += "        default: return nil\n"
+        out += "        }\n"
+        out += "    }\n"
+        return out
+    }
+
+    /// One `ROS2Field(…)` element of `fields`, followed by `suffix` (the list's comma), on one line
+    /// or, when that would pass 120 columns, one argument per line.
+    static func fieldDescriptionLines(
+        _ field: FieldIR, read: Set<String>?, nestedNameOverrides: [String: String], suffix: String
+    ) -> String {
+        var arguments = [
+            "name: \"\(field.ros2Name)\"",
+            "type: \(fieldTypeExpression(field.type, nestedNameOverrides: nestedNameOverrides))",
+        ]
+        if let dv = field.defaultValue, let literal = definitionLiteral(dv) {
+            arguments.append("defaultValue: \(swiftStringLiteral(literal))")
+        }
+        if case .onlyIn(let present) = field.availability {
+            switch fieldGuard(present: present, read: read) {
+            case .legacyOnly:
+                arguments.append("until: .jazzy")
+            case .modernOnly:
+                arguments.append("since: .jazzy")
+            case .bounded(let since, let until):
+                if let since { arguments.append("since: .\(since)") }
+                if let until { arguments.append("until: .\(until)") }
+            }
+        }
+        return wrappedCall("ROS2Field", arguments: arguments, indent: "        ", suffix: suffix)
+    }
+
+    /// `name(a, b)` plus `suffix` at `indent` when it fits in 120 columns, else the call with
+    /// one argument per line, as swift-format lays it out.
+    static func wrappedCall(_ name: String, arguments: [String], indent: String, suffix: String) -> String {
+        let line = "\(indent)\(name)(\(arguments.joined(separator: ", ")))\(suffix)"
+        if line.count <= 120 { return line + "\n" }
+        var out = "\(indent)\(name)(\n"
+        for (i, argument) in arguments.enumerated() {
+            out += "\(indent)    \(argument)\(i == arguments.count - 1 ? "" : ",")\n"
+        }
+        out += "\(indent))\(suffix)\n"
+        return out
+    }
+
+    /// The `ROS2FieldType` expression of a field type: `.float64`, `.string(maxLength: nil)`,
+    /// `.message(Header.self)`, `.array(.float64, length: 9)`, `.sequence(.uint8, maxLength: nil)`.
+    static func fieldTypeExpression(_ ft: FieldType, nestedNameOverrides: [String: String]) -> String {
+        switch ft {
+        case .primitive(let p):
+            switch p {
+            case .string: return ".string(maxLength: nil)"
+            case .wstring: return ".wstring(maxLength: nil)"
+            default: return ".\(p.rawValue)"
+            }
+        case .nested:
+            return ".message(\(swiftType(ft, nestedNameOverrides: nestedNameOverrides)).self)"
+        case .array(let element, let length):
+            let elementType = fieldTypeExpression(element, nestedNameOverrides: nestedNameOverrides)
+            return ".array(\(elementType), length: \(length))"
+        case .sequence(let element, let upperBound):
+            let elementType = fieldTypeExpression(element, nestedNameOverrides: nestedNameOverrides)
+            return ".sequence(\(elementType), maxLength: \(upperBound.map(String.init) ?? "nil"))"
+        case .boundedString(let isWide, let upperBound):
+            return isWide ? ".wstring(maxLength: \(upperBound))" : ".string(maxLength: \(upperBound))"
+        }
+    }
+
+    /// The `ROS2FieldValue` expression for the property `value` of type `ft`.
+    static func fieldValueExpression(_ ft: FieldType, value: String) -> String {
+        switch ft {
+        case .primitive(let p):
+            switch p {
+            case .bool: return ".bool(\(value))"
+            case .char, .int8, .int16, .int32: return ".int(Int64(\(value)))"
+            case .int64: return ".int(\(value))"
+            case .byte, .uint8, .uint16, .uint32: return ".uint(UInt64(\(value)))"
+            case .uint64: return ".uint(\(value))"
+            case .float32: return ".float(Double(\(value)))"
+            case .float64: return ".float(\(value))"
+            case .string, .wstring: return ".string(\(value))"
+            }
+        case .nested: return ".message(\(value))"
+        case .array, .sequence: return ".array(ROS2ArrayValue(\(value)))"
+        case .boundedString: return ".string(\(value))"
+        }
+    }
+
+    /// A default value or constant as a message definition writes it (`1`, `[0.0, 1.0]`,
+    /// `"text"`), or nil for none.
+    static func definitionLiteral(_ dv: DefaultValue) -> String? {
+        switch dv {
+        case .bool(let b): return b ? "true" : "false"
+        case .int(let n): return String(n)
+        case .uint(let n): return String(n)
+        case .float(let d): return String(d)
+        case .string(let s):
+            return "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+                + "\""
+        case .array(let xs): return "[" + xs.compactMap(definitionLiteral).joined(separator: ", ") + "]"
+        case .empty: return nil
+        }
+    }
+
+    /// `text` as a Swift string literal.
+    static func swiftStringLiteral(_ text: String) -> String {
+        "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }
 
     /// Render a `ROS2ServiceType` umbrella enum that ties the previously-emitted
@@ -561,7 +718,9 @@ public enum SwiftEmitter {
         case .int(let n): return String(n)
         case .uint(let n): return String(n)
         case .float(let d): return String(d)
-        case .string(let s): return "\"\(s)\""
+        case .string(let s):
+            return "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+                + "\""
         case .empty: return ""
         case .array(let xs):
             return "[" + xs.map(swiftLiteral).joined(separator: ", ") + "]"

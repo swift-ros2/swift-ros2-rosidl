@@ -7,7 +7,7 @@ import SwiftROS2Messages
 import UniqueIdentifierMsgs
 
 /// action_msgs/msg/GoalInfo
-public struct GoalInfo: CDRCodable, Equatable, Sendable {
+public struct GoalInfo: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
     public var goalId: UniqueIdentifierUUID
     public var stamp: Time
 
@@ -27,5 +27,19 @@ public struct GoalInfo: CDRCodable, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
         self.stamp = try Time(from: decoder)
+    }
+
+    public static let rosTypeName = "action_msgs/msg/GoalInfo"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self)),
+        ROS2Field(name: "stamp", type: .message(Time.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        case 1: return .message(stamp)
+        default: return nil
+        }
     }
 }

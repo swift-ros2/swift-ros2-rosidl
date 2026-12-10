@@ -6,7 +6,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// sensor_msgs/msg/Range
-public struct RangeMsg: ROS2Message, Equatable, Sendable {
+public struct RangeMsg: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         ROS2MessageTypeInfo(
             typeName: "sensor_msgs/msg/Range",
@@ -66,6 +66,30 @@ public struct RangeMsg: ROS2Message, Equatable, Sendable {
             self.variance = 0.0
         } else {
             self.variance = try decoder.readFloat32()
+        }
+    }
+
+    public static let rosTypeName = "sensor_msgs/msg/Range"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "header", type: .message(Header.self)),
+        ROS2Field(name: "radiation_type", type: .uint8),
+        ROS2Field(name: "field_of_view", type: .float32),
+        ROS2Field(name: "min_range", type: .float32),
+        ROS2Field(name: "max_range", type: .float32),
+        ROS2Field(name: "range", type: .float32),
+        ROS2Field(name: "variance", type: .float32, since: .jazzy),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(header)
+        case 1: return .uint(UInt64(radiationType))
+        case 2: return .float(Double(fieldOfView))
+        case 3: return .float(Double(minRange))
+        case 4: return .float(Double(maxRange))
+        case 5: return .float(Double(range))
+        case 6: return .float(Double(variance))
+        default: return nil
         }
     }
 }

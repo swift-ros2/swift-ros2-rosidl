@@ -58,7 +58,7 @@ public enum ModernVaryingAction: ROS2Action {
 
     public static var typeInfo: ROS2ActionTypeInfo { typeInfo(for: .jazzy) }
 
-    public struct Goal: CDRCodable, Equatable, Sendable {
+    public struct Goal: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         public var value: ModernVarying
 
         public init(value: ModernVarying = ModernVarying()) {
@@ -72,9 +72,21 @@ public enum ModernVaryingAction: ROS2Action {
         public init(from decoder: CDRDecoder) throws {
             self.value = try ModernVarying(from: decoder)
         }
+
+        public static let rosTypeName = "fixture_msgs/action/ModernVarying_Goal"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "value", type: .message(ModernVarying.self))
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .message(value)
+            default: return nil
+            }
+        }
     }
 
-    public struct Result: CDRCodable, Equatable, Sendable {
+    public struct Result: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         public var code: Int32
 
         public init(code: Int32 = 0) {
@@ -88,9 +100,21 @@ public enum ModernVaryingAction: ROS2Action {
         public init(from decoder: CDRDecoder) throws {
             self.code = try decoder.readInt32()
         }
+
+        public static let rosTypeName = "fixture_msgs/action/ModernVarying_Result"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "code", type: .int32)
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .int(Int64(code))
+            default: return nil
+            }
+        }
     }
 
-    public struct Feedback: CDRCodable, Equatable, Sendable {
+    public struct Feedback: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         public var progress: Float
 
         public init(progress: Float = 0.0) {
@@ -104,11 +128,23 @@ public enum ModernVaryingAction: ROS2Action {
         public init(from decoder: CDRDecoder) throws {
             self.progress = try decoder.readFloat32()
         }
+
+        public static let rosTypeName = "fixture_msgs/action/ModernVarying_Feedback"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "progress", type: .float32)
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .float(Double(progress))
+            default: return nil
+            }
+        }
     }
 }
 
 /// fixture_msgs/action/ModernVarying_SendGoal_Request
-public struct ModernVarying_SendGoal_Request: ROS2Message, Equatable, Sendable {
+public struct ModernVarying_SendGoal_Request: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         let typeHash: String?
         if !distro.supportsTypeHash {
@@ -148,10 +184,24 @@ public struct ModernVarying_SendGoal_Request: ROS2Message, Equatable, Sendable {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
         self.goal = try ModernVaryingAction.Goal(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/ModernVarying_SendGoal_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self)),
+        ROS2Field(name: "goal", type: .message(ModernVaryingAction.Goal.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        case 1: return .message(goal)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/ModernVarying_SendGoal_Response
-public struct ModernVarying_SendGoal_Response: ROS2Message, Equatable, Sendable {
+public struct ModernVarying_SendGoal_Response: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/ModernVarying_SendGoal_Response",
         typeHash: "RIHS01_caf22342d018c99cca221d64dfd9fd7cca3d7e2cc04ee570cf52ab9d620c96e3"
@@ -177,10 +227,24 @@ public struct ModernVarying_SendGoal_Response: ROS2Message, Equatable, Sendable 
         self.accepted = try decoder.readBool()
         self.stamp = try Time(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/ModernVarying_SendGoal_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "accepted", type: .bool),
+        ROS2Field(name: "stamp", type: .message(Time.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .bool(accepted)
+        case 1: return .message(stamp)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/ModernVarying_GetResult_Request
-public struct ModernVarying_GetResult_Request: ROS2Message, Equatable, Sendable {
+public struct ModernVarying_GetResult_Request: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/ModernVarying_GetResult_Request",
         typeHash: "RIHS01_b3d237a91a2e0191c2abc9cc251c47472593d22710d94bbcc3dfc10c72590b24"
@@ -199,10 +263,22 @@ public struct ModernVarying_GetResult_Request: ROS2Message, Equatable, Sendable 
     public init(from decoder: CDRDecoder) throws {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/ModernVarying_GetResult_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/ModernVarying_GetResult_Response
-public struct ModernVarying_GetResult_Response: ROS2Message, Equatable, Sendable {
+public struct ModernVarying_GetResult_Response: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/ModernVarying_GetResult_Response",
         typeHash: "RIHS01_439251235bdd01d1f1cc493ebc5bef08cc2b94d3dd1f85c3f257fe8e88172c34"
@@ -228,10 +304,24 @@ public struct ModernVarying_GetResult_Response: ROS2Message, Equatable, Sendable
         self.status = try decoder.readInt8()
         self.result = try ModernVaryingAction.Result(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/ModernVarying_GetResult_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "status", type: .int8),
+        ROS2Field(name: "result", type: .message(ModernVaryingAction.Result.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(Int64(status))
+        case 1: return .message(result)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/ModernVarying_FeedbackMessage
-public struct ModernVarying_FeedbackMessage: ROS2Message, Equatable, Sendable {
+public struct ModernVarying_FeedbackMessage: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/ModernVarying_FeedbackMessage",
         typeHash: "RIHS01_1503573e948037f3a631f5630c441ccff441b5f015d5e4940ef5056d76654ad2"
@@ -256,5 +346,19 @@ public struct ModernVarying_FeedbackMessage: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
         self.feedback = try ModernVaryingAction.Feedback(from: decoder)
+    }
+
+    public static let rosTypeName = "fixture_msgs/action/ModernVarying_FeedbackMessage"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self)),
+        ROS2Field(name: "feedback", type: .message(ModernVaryingAction.Feedback.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        case 1: return .message(feedback)
+        default: return nil
+        }
     }
 }

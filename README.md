@@ -13,7 +13,7 @@ the transports and node API in [swift-ros2](https://github.com/swift-ros2/swift-
 | Module | Contents |
 | --- | --- |
 | `SwiftROS2CDR` | XCDR v1 encoder and decoder |
-| `SwiftROS2Messages` | `ROS2Message`, `ROS2ServiceType`, `ROS2Action`, type-info structs, `ROS2Distro` |
+| `SwiftROS2Messages` | `ROS2Message`, `ROS2ServiceType`, `ROS2Action`, type-info structs, `ROS2Distro`, `ROS2DescribedMessage` (field descriptions) |
 | `BuiltinInterfaces` | `Time`, `DurationMsg` |
 | `UniqueIdentifierMsgs` | `UniqueIdentifierUUID` |
 | `ActionMsgs` | `GoalInfo`, `GoalStatus`, `GoalStatusArray`, `CancelGoalSrv` |
@@ -193,7 +193,11 @@ directory. The files are:
 - a message: `<Type>.swift`;
 - a service: `<Srv>Srv.swift` (the `ROS2ServiceType`), `<Srv>Request.swift` and
   `<Srv>Response.swift`;
-- an action: `<Action>Action.swift`.
+- an action: `<Action>Action.swift`;
+- with `--emit-type-lists`, one `<PascalCasePackage>MessageTypes.swift` per package that has
+  messages: the enum `<PascalCasePackage>MessageTypes`, whose `all` lists the package's message
+  types (not its service or action parts) as `any (ROS2Message & ROS2DescribedMessage).Type`,
+  sorted by ROS type name.
 
 ```
 AudioCommonMsgs/
@@ -272,6 +276,26 @@ for i in 0..<30 {
 On a host with `ros-jazzy-audio-common-msgs`,
 `ros2 topic echo /audio audio_common_msgs/msg/AudioDataStamped` prints the messages.
 
+### Reading fields: `ROS2DescribedMessage`
+
+Every generated message, service request and response, and action part conforms to
+`ROS2DescribedMessage`. Its `fields` list the fields in definition order with their ROS names
+(`angle_min`, not the Swift property `angleMin`), types, default values and the distributions
+that have them; `constants` lists the constants. `value(ofFieldAt:)` and `value(ofField:)` read
+a field of a message as a `ROS2FieldValue` (a number, a string, a message or an array) without
+reflection, so a field can be found by name at run time:
+
+```swift
+let scan: LaserScan = ...
+let index = LaserScan.fieldIndex(named: "angle_min")!
+let angleMin = scan.value(ofFieldAt: index)?.number  // Double?
+```
+
+`messageDefinition(for:)` writes the type's definition with every message type it reaches, in
+the `ros2msg` form that rosbag2 and MCAP store as a channel's schema. It is written from the
+description, so it has no comments and qualifies every message type with its package
+(`std_msgs/Header`).
+
 ### Checking hashes: `--verify-hashes`
 
 `--verify-hashes <image>` generates nothing. It compares the RIHS01 hash of every type of the
@@ -320,7 +344,7 @@ committed. It covers only self-contained message packages:
   `unresolved nested type`.
 - It reads the IDL as Jazzy (`@jazzy`) and has no per-distribution input, so it cannot merge
   Humble differences.
-- It passes no `--module`.
+- It passes no `--module` and no `--emit-type-lists`.
 - The target still needs one Swift file of its own. SwiftPM drops a target without sources
   before the plugin runs.
 

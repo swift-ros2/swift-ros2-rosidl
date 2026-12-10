@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// unique_identifier_msgs/msg/UUID
-public struct UniqueIdentifierUUID: CDRCodable, Equatable, Sendable {
+public struct UniqueIdentifierUUID: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
     public var uuid: [UInt8]
 
     public init(uuid: [UInt8] = Array(repeating: 0, count: 16)) {
@@ -22,5 +22,17 @@ public struct UniqueIdentifierUUID: CDRCodable, Equatable, Sendable {
 
     public init(from decoder: CDRDecoder) throws {
         self.uuid = try decoder.readUInt8Array(count: 16)
+    }
+
+    public static let rosTypeName = "unique_identifier_msgs/msg/UUID"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "uuid", type: .array(.uint8, length: 16))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .array(ROS2ArrayValue(uuid))
+        default: return nil
+        }
     }
 }

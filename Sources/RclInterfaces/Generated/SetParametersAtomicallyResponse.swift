@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/srv/SetParametersAtomically_Response
-public struct SetParametersAtomicallyResponse: ROS2Message, Equatable, Sendable {
+public struct SetParametersAtomicallyResponse: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/srv/SetParametersAtomically_Response",
         typeHash: "RIHS01_31b1a38c5b0b9d893ee24da45f69638f4561c78461d82d52750f429b534502b8"
@@ -23,5 +23,17 @@ public struct SetParametersAtomicallyResponse: ROS2Message, Equatable, Sendable 
 
     public init(from decoder: CDRDecoder) throws {
         self.result = try SetParametersResult(from: decoder)
+    }
+
+    public static let rosTypeName = "rcl_interfaces/srv/SetParametersAtomically_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "result", type: .message(SetParametersResult.self))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(result)
+        default: return nil
+        }
     }
 }

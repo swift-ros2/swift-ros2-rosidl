@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// action_msgs/msg/GoalStatus
-public struct GoalStatus: CDRCodable, Equatable, Sendable {
+public struct GoalStatus: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
     // swift-format-ignore: AlwaysUseLowerCamelCase
     public static let STATUS_UNKNOWN: Int8 = 0
     // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -40,5 +40,28 @@ public struct GoalStatus: CDRCodable, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.goalInfo = try GoalInfo(from: decoder)
         self.status = try decoder.readInt8()
+    }
+
+    public static let rosTypeName = "action_msgs/msg/GoalStatus"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_info", type: .message(GoalInfo.self)),
+        ROS2Field(name: "status", type: .int8),
+    ]
+    public static let constants: [ROS2Constant] = [
+        ROS2Constant(name: "STATUS_UNKNOWN", type: .int8, value: "0"),
+        ROS2Constant(name: "STATUS_ACCEPTED", type: .int8, value: "1"),
+        ROS2Constant(name: "STATUS_EXECUTING", type: .int8, value: "2"),
+        ROS2Constant(name: "STATUS_CANCELING", type: .int8, value: "3"),
+        ROS2Constant(name: "STATUS_SUCCEEDED", type: .int8, value: "4"),
+        ROS2Constant(name: "STATUS_CANCELED", type: .int8, value: "5"),
+        ROS2Constant(name: "STATUS_ABORTED", type: .int8, value: "6"),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalInfo)
+        case 1: return .int(Int64(status))
+        default: return nil
+        }
     }
 }

@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// geometry_msgs/msg/Pose
-public struct Pose: ROS2Message, Equatable, Sendable {
+public struct Pose: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "geometry_msgs/msg/Pose",
         typeHash: "RIHS01_d501954e9476cea2996984e812054b68026ae0bfae789d9a10b23daf35cc90fa"
@@ -30,5 +30,19 @@ public struct Pose: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.position = try Point(from: decoder)
         self.orientation = try Quaternion(from: decoder)
+    }
+
+    public static let rosTypeName = "geometry_msgs/msg/Pose"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "position", type: .message(Point.self)),
+        ROS2Field(name: "orientation", type: .message(Quaternion.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(position)
+        case 1: return .message(orientation)
+        default: return nil
+        }
     }
 }

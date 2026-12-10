@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/msg/ParameterValue
-public struct ParameterValue: ROS2Message, Equatable, Sendable {
+public struct ParameterValue: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/msg/ParameterValue",
         typeHash: "RIHS01_115fc089a387e23c7ecd3525c9189c379109119d6ab82e8dfbde0fdf6a7f9b68"
@@ -83,6 +83,36 @@ public struct ParameterValue: ROS2Message, Equatable, Sendable {
                 out.append(try decoder.readString())
             }
             self.stringArrayValue = out
+        }
+    }
+
+    public static let rosTypeName = "rcl_interfaces/msg/ParameterValue"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "type", type: .uint8),
+        ROS2Field(name: "bool_value", type: .bool),
+        ROS2Field(name: "integer_value", type: .int64),
+        ROS2Field(name: "double_value", type: .float64),
+        ROS2Field(name: "string_value", type: .string(maxLength: nil)),
+        ROS2Field(name: "byte_array_value", type: .sequence(.byte, maxLength: nil)),
+        ROS2Field(name: "bool_array_value", type: .sequence(.bool, maxLength: nil)),
+        ROS2Field(name: "integer_array_value", type: .sequence(.int64, maxLength: nil)),
+        ROS2Field(name: "double_array_value", type: .sequence(.float64, maxLength: nil)),
+        ROS2Field(name: "string_array_value", type: .sequence(.string(maxLength: nil), maxLength: nil)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .uint(UInt64(type))
+        case 1: return .bool(boolValue)
+        case 2: return .int(integerValue)
+        case 3: return .float(doubleValue)
+        case 4: return .string(stringValue)
+        case 5: return .array(ROS2ArrayValue(byteArrayValue))
+        case 6: return .array(ROS2ArrayValue(boolArrayValue))
+        case 7: return .array(ROS2ArrayValue(integerArrayValue))
+        case 8: return .array(ROS2ArrayValue(doubleArrayValue))
+        case 9: return .array(ROS2ArrayValue(stringArrayValue))
+        default: return nil
         }
     }
 }

@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/msg/SetLoggerLevelsResult
-public struct SetLoggerLevelsResult: ROS2Message, Equatable, Sendable {
+public struct SetLoggerLevelsResult: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/msg/SetLoggerLevelsResult",
         typeHash: "RIHS01_9316e5e679a5b72d2dd7fd80c539bae9e106fa0890a06dc5da3a8177a3ff6909"
@@ -30,5 +30,19 @@ public struct SetLoggerLevelsResult: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.successful = try decoder.readBool()
         self.reason = try decoder.readString()
+    }
+
+    public static let rosTypeName = "rcl_interfaces/msg/SetLoggerLevelsResult"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "successful", type: .bool),
+        ROS2Field(name: "reason", type: .string(maxLength: nil)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .bool(successful)
+        case 1: return .string(reason)
+        default: return nil
+        }
     }
 }
