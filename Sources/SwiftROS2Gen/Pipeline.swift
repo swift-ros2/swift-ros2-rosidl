@@ -322,13 +322,22 @@ extension Pipeline {
     /// ``GeneratorError/parse(_:)`` at the IDL file and line of the distribution that
     /// introduces the problem.
     ///
-    /// With `emitTypeLists`, each emitted package also gets `<Package>/<Package>MessageTypes.swift`
-    /// (``typeListFile(package:structNames:)``): an enum whose `all` lists the package's message
-    /// types (`<package>/msg/…`, not the nested-only ones), sorted by ROS type name.
+    /// The package type lists are not emitted: see ``generateMulti(_:moduleNames:emitTypeLists:)``.
+    public static func generateMulti(
+        _ runs: [PackageRun],
+        moduleNames: ModuleNames = [:]
+    ) throws -> [GeneratedFile] {
+        try generateMulti(runs, moduleNames: moduleNames, emitTypeLists: false)
+    }
+
+    /// ``generateMulti(_:moduleNames:)``, and with `emitTypeLists` each emitted package also gets
+    /// `<Package>/<Package>MessageTypes.swift` (``typeListFile(package:structNames:)``): an enum
+    /// whose `all` lists the package's message types (`<package>/msg/…`, not the nested-only
+    /// ones), sorted by ROS type name.
     public static func generateMulti(
         _ runs: [PackageRun],
         moduleNames: ModuleNames = [:],
-        emitTypeLists: Bool = false
+        emitTypeLists: Bool
     ) throws -> [GeneratedFile] {
         let c = try collect(runs)
         var messageTypesByPackage: [String: [(rosName: String, structName: String)]] = [:]
