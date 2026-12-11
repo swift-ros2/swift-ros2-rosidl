@@ -98,7 +98,7 @@ public enum DefaultValue: Equatable, Sendable {
     case float(Double)  // covers float32 + float64
     case string(String)  // raw Swift-literal-ready string (no surrounding quotes)
     case array([DefaultValue])
-    case empty  // explicit "" / [] for sequences/strings without a value
+    case empty  // no value; IRBuilder no longer produces it (a sequence default is `.array`)
 }
 
 /// A typed, validated constant declaration carried on a ``MessageIR``.
