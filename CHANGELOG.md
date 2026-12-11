@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
+
+Generated types describe themselves: every message, service request and response, and action
+part conforms to `ROS2DescribedMessage` (its ROS fields with their types and defaults, its
+constants, a field's value without reflection, and its `ros2msg` definition), and
+`swift-ros2-gen --emit-type-lists` lists a package's message types. Arrays and sequences of
+fixed-width primitives are written and read in one pass, and a sequence field keeps its
+default value. The wire bytes and the type hashes do not change.
 
 ### Added
 
