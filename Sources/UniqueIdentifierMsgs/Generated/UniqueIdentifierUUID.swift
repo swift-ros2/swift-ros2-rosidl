@@ -17,19 +17,10 @@ public struct UniqueIdentifierUUID: CDRCodable, Equatable, Sendable {
             throw CDRSerializationError.invalidArrayLength(
                 field: "uuid", expected: 16, actual: uuid.count)
         }
-        for v in uuid {
-            encoder.writeUInt8(v)
-        }
+        encoder.writeUInt8Array(uuid)
     }
 
     public init(from decoder: CDRDecoder) throws {
-        do {
-            var out: [UInt8] = []
-            out.reserveCapacity(16)
-            for _ in 0..<16 {
-                out.append(try decoder.readUInt8())
-            }
-            self.uuid = out
-        }
+        self.uuid = try decoder.readUInt8Array(count: 16)
     }
 }

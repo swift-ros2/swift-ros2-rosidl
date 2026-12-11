@@ -47,21 +47,11 @@ public enum FibonacciAction: ROS2Action {
 
         public func encode(to encoder: CDREncoder) throws {
             encoder.writeUInt32(UInt32(sequence.count))
-            for v in sequence {
-                encoder.writeInt32(v)
-            }
+            encoder.writeInt32Array(sequence)
         }
 
         public init(from decoder: CDRDecoder) throws {
-            do {
-                let count = try decoder.readSequenceCount()
-                var out: [Int32] = []
-                out.reserveCapacity(count)
-                for _ in 0..<count {
-                    out.append(try decoder.readInt32())
-                }
-                self.sequence = out
-            }
+            self.sequence = try decoder.readInt32Array(count: decoder.readSequenceCount())
         }
     }
 
@@ -74,21 +64,11 @@ public enum FibonacciAction: ROS2Action {
 
         public func encode(to encoder: CDREncoder) throws {
             encoder.writeUInt32(UInt32(sequence.count))
-            for v in sequence {
-                encoder.writeInt32(v)
-            }
+            encoder.writeInt32Array(sequence)
         }
 
         public init(from decoder: CDRDecoder) throws {
-            do {
-                let count = try decoder.readSequenceCount()
-                var out: [Int32] = []
-                out.reserveCapacity(count)
-                for _ in 0..<count {
-                    out.append(try decoder.readInt32())
-                }
-                self.sequence = out
-            }
+            self.sequence = try decoder.readInt32Array(count: decoder.readSequenceCount())
         }
     }
 }

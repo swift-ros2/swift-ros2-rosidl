@@ -239,56 +239,133 @@ public final class CDRDecoder {
 
     // MARK: - Arrays (fixed-size, NO length prefix)
 
-    public func readFloat64Array(count: Int) throws -> [Double] {
-        var result = [Double]()
-        result.reserveCapacity(count)
-        for _ in 0..<count {
-            result.append(try readFloat64())
-        }
-        return result
+    // Each array reader reads `count` elements with no length prefix, as a fixed-size array
+    // (`T[N]`) is written, or as the elements of a sequence after ``readSequenceCount()``. It
+    // aligns once, before the first element, and on a little-endian host copies the elements in
+    // one pass: CDR here is little-endian, so the bytes are already the values. A `count` of 0
+    // or less reads nothing and returns an empty array.
+
+    /// Reads `count` `bool` elements. Any nonzero byte is `true`, as ``readBool()`` reads it.
+    public func readBoolArray(count: Int) throws -> [Bool] {
+        try readUInt8Array(count: count).map { $0 != 0 }
     }
 
+    /// Reads `count` `int8` (or `char`) elements.
+    public func readInt8Array(count: Int) throws -> [Int8] {
+        try readScalars(count: count, element: readInt8)
+    }
+
+    /// Reads `count` `uint8` (or `byte`) elements into an array, copying them once.
+    public func readUInt8Array(count: Int) throws -> [UInt8] {
+        try readScalars(count: count, element: readUInt8)
+    }
+
+    /// Reads `count` `int16` elements.
+    public func readInt16Array(count: Int) throws -> [Int16] {
+        try readScalars(count: count, element: readInt16)
+    }
+
+    /// Reads `count` `uint16` elements.
+    public func readUInt16Array(count: Int) throws -> [UInt16] {
+        try readScalars(count: count, element: readUInt16)
+    }
+
+    /// Reads `count` `int32` elements.
+    public func readInt32Array(count: Int) throws -> [Int32] {
+        try readScalars(count: count, element: readInt32)
+    }
+
+    /// Reads `count` `uint32` elements.
+    public func readUInt32Array(count: Int) throws -> [UInt32] {
+        try readScalars(count: count, element: readUInt32)
+    }
+
+    /// Reads `count` `int64` elements.
+    public func readInt64Array(count: Int) throws -> [Int64] {
+        try readScalars(count: count, element: readInt64)
+    }
+
+    /// Reads `count` `uint64` elements.
+    public func readUInt64Array(count: Int) throws -> [UInt64] {
+        try readScalars(count: count, element: readUInt64)
+    }
+
+    /// Reads `count` `float64` elements.
+    public func readFloat64Array(count: Int) throws -> [Double] {
+        try readScalars(count: count, element: readFloat64)
+    }
+
+    /// Reads `count` `float32` elements.
     public func readFloat32Array(count: Int) throws -> [Float] {
-        var result = [Float]()
-        result.reserveCapacity(count)
-        for _ in 0..<count {
-            result.append(try readFloat32())
-        }
-        return result
+        try readScalars(count: count, element: readFloat32)
+    }
+
+    /// Reads `count` elements of `T`, a fixed-width number whose CDR form is its little-endian
+    /// bytes, aligned to its size. `element` reads one, for a big-endian host.
+    @inline(__always)
+    private func readScalars<T>(count: Int, element: () throws -> T) throws -> [T] {
+        guard count > 0 else { return [] }
+        #if _endian(little)
+            let size = MemoryLayout<T>.size
+            if size > 1 {
+                try alignTo(size)
+            }
+            let (byteCount, overflow) = count.multipliedReportingOverflow(by: size)
+            guard !overflow, byteCount <= remainingBytes else {
+                throw CDRDecodingError.unexpectedEndOfData(
+                    expected: overflow ? Int.max : byteCount, remaining: remainingBytes)
+            }
+            let start = offset
+            let result = [T](unsafeUninitializedCapacity: count) { elements, initialized in
+                data.withUnsafeBytes { bytes in
+                    UnsafeMutableRawBufferPointer(elements).copyMemory(
+                        from: UnsafeRawBufferPointer(rebasing: bytes[start..<start + byteCount]))
+                }
+                initialized = count
+            }
+            offset += byteCount
+            return result
+        #else
+            var result = [T]()
+            result.reserveCapacity(count)
+            for _ in 0..<count {
+                result.append(try element())
+            }
+            return result
+        #endif
     }
 
     // MARK: - Sequences (variable-length, WITH uint32 length prefix)
 
     public func readFloat64Sequence() throws -> [Double] {
-        let count = try readBoundedSequenceCount()
-        return try readFloat64Array(count: count)
+        try readFloat64Array(count: try readBoundedSequenceCount())
     }
 
     public func readFloat32Sequence() throws -> [Float] {
-        let count = try readBoundedSequenceCount()
-        return try readFloat32Array(count: count)
+        try readFloat32Array(count: try readBoundedSequenceCount())
     }
 
     public func readInt32Sequence() throws -> [Int32] {
-        let count = try readBoundedSequenceCount()
-        var result = [Int32]()
-        result.reserveCapacity(count)
-        for _ in 0..<count {
-            result.append(try readInt32())
-        }
-        return result
+        try readInt32Array(count: try readBoundedSequenceCount())
     }
 
     public func readUInt8Sequence() throws -> Data {
-        let rawCount = try readUInt32()
-        guard rawCount <= Self.maxByteSequenceLength else {
-            throw CDRDecodingError.byteSequenceTooLarge(bytes: rawCount, max: Self.maxByteSequenceLength)
-        }
-        let count = Int(rawCount)
+        let count = try readByteSequenceCount()
         try ensureAvailable(count)
         let result = data[data.startIndex + offset..<data.startIndex + offset + count]
         offset += count
         return Data(result)
+    }
+
+    /// Read the uint32 length of a `uint8[]` (or `byte[]`) sequence and reject values beyond
+    /// ``maxByteSequenceLength``, as ``readUInt8Sequence()`` does. Read the bytes with
+    /// ``readUInt8Array(count:)``, which copies them once into an array.
+    public func readByteSequenceCount() throws -> Int {
+        let rawCount = try readUInt32()
+        guard rawCount <= Self.maxByteSequenceLength else {
+            throw CDRDecodingError.byteSequenceTooLarge(bytes: rawCount, max: Self.maxByteSequenceLength)
+        }
+        return Int(rawCount)
     }
 
     /// Read a uint32 sequence length and reject values beyond ``maxSequenceElements``.

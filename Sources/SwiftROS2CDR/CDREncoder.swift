@@ -133,39 +133,101 @@ public final class CDREncoder {
 
     // MARK: - Arrays (fixed-size, NO length prefix)
 
-    public func writeFloat64Array(_ array: [Double]) {
-        for value in array {
-            writeFloat64(value)
-        }
+    // Each array writer writes the elements with no length prefix, as a fixed-size array
+    // (`T[N]`) is written, or as the elements of a sequence after its `writeUInt32` length. It
+    // aligns once, before the first element, and on a little-endian host appends the elements in
+    // one pass: CDR here is little-endian, so the values are already the bytes. An empty array
+    // writes nothing, not even alignment padding.
+
+    /// Writes `bool` elements, one byte each (`1` or `0`).
+    public func writeBoolArray(_ array: [Bool]) {
+        writeScalars(array, element: writeBool)
     }
 
+    /// Writes `int8` (or `char`) elements.
+    public func writeInt8Array(_ array: [Int8]) {
+        writeScalars(array, element: writeInt8)
+    }
+
+    /// Writes `uint8` (or `byte`) elements.
+    public func writeUInt8Array(_ array: [UInt8]) {
+        writeScalars(array, element: writeUInt8)
+    }
+
+    /// Writes `int16` elements.
+    public func writeInt16Array(_ array: [Int16]) {
+        writeScalars(array, element: writeInt16)
+    }
+
+    /// Writes `uint16` elements.
+    public func writeUInt16Array(_ array: [UInt16]) {
+        writeScalars(array, element: writeUInt16)
+    }
+
+    /// Writes `int32` elements.
+    public func writeInt32Array(_ array: [Int32]) {
+        writeScalars(array, element: writeInt32)
+    }
+
+    /// Writes `uint32` elements.
+    public func writeUInt32Array(_ array: [UInt32]) {
+        writeScalars(array, element: writeUInt32)
+    }
+
+    /// Writes `int64` elements.
+    public func writeInt64Array(_ array: [Int64]) {
+        writeScalars(array, element: writeInt64)
+    }
+
+    /// Writes `uint64` elements.
+    public func writeUInt64Array(_ array: [UInt64]) {
+        writeScalars(array, element: writeUInt64)
+    }
+
+    /// Writes `float64` elements.
+    public func writeFloat64Array(_ array: [Double]) {
+        writeScalars(array, element: writeFloat64)
+    }
+
+    /// Writes `float32` elements.
     public func writeFloat32Array(_ array: [Float]) {
-        for value in array {
-            writeFloat32(value)
-        }
+        writeScalars(array, element: writeFloat32)
+    }
+
+    /// Writes `array`, whose elements are fixed-width numbers (or `Bool`, stored as `1` or `0`)
+    /// whose CDR form is their little-endian bytes, aligned to their size. `element` writes
+    /// one, for a big-endian host.
+    @inline(__always)
+    private func writeScalars<T>(_ array: [T], element: (T) -> Void) {
+        guard !array.isEmpty else { return }
+        #if _endian(little)
+            let size = MemoryLayout<T>.size
+            if size > 1 {
+                alignTo(size)
+            }
+            array.withUnsafeBufferPointer { buffer.append($0) }
+        #else
+            for value in array {
+                element(value)
+            }
+        #endif
     }
 
     // MARK: - Sequences (variable-length, WITH uint32 length prefix)
 
     public func writeFloat64Sequence(_ sequence: [Double]) {
         writeUInt32(UInt32(sequence.count))
-        for value in sequence {
-            writeFloat64(value)
-        }
+        writeFloat64Array(sequence)
     }
 
     public func writeFloat32Sequence(_ sequence: [Float]) {
         writeUInt32(UInt32(sequence.count))
-        for value in sequence {
-            writeFloat32(value)
-        }
+        writeFloat32Array(sequence)
     }
 
     public func writeInt32Sequence(_ sequence: [Int32]) {
         writeUInt32(UInt32(sequence.count))
-        for value in sequence {
-            writeInt32(value)
-        }
+        writeInt32Array(sequence)
     }
 
     public func writeUInt8Sequence(_ sequence: [UInt8]) {

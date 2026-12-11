@@ -54,17 +54,11 @@ public struct ParameterValue: ROS2Message, Equatable, Sendable {
         encoder.writeString(stringValue)
         encoder.writeUInt8Sequence(byteArrayValue)
         encoder.writeUInt32(UInt32(boolArrayValue.count))
-        for v in boolArrayValue {
-            encoder.writeBool(v)
-        }
+        encoder.writeBoolArray(boolArrayValue)
         encoder.writeUInt32(UInt32(integerArrayValue.count))
-        for v in integerArrayValue {
-            encoder.writeInt64(v)
-        }
+        encoder.writeInt64Array(integerArrayValue)
         encoder.writeUInt32(UInt32(doubleArrayValue.count))
-        for v in doubleArrayValue {
-            encoder.writeFloat64(v)
-        }
+        encoder.writeFloat64Array(doubleArrayValue)
         encoder.writeUInt32(UInt32(stringArrayValue.count))
         for v in stringArrayValue {
             encoder.writeString(v)
@@ -77,34 +71,10 @@ public struct ParameterValue: ROS2Message, Equatable, Sendable {
         self.integerValue = try decoder.readInt64()
         self.doubleValue = try decoder.readFloat64()
         self.stringValue = try decoder.readString()
-        self.byteArrayValue = Array(try decoder.readUInt8Sequence())
-        do {
-            let count = try decoder.readSequenceCount()
-            var out: [Bool] = []
-            out.reserveCapacity(count)
-            for _ in 0..<count {
-                out.append(try decoder.readBool())
-            }
-            self.boolArrayValue = out
-        }
-        do {
-            let count = try decoder.readSequenceCount()
-            var out: [Int64] = []
-            out.reserveCapacity(count)
-            for _ in 0..<count {
-                out.append(try decoder.readInt64())
-            }
-            self.integerArrayValue = out
-        }
-        do {
-            let count = try decoder.readSequenceCount()
-            var out: [Double] = []
-            out.reserveCapacity(count)
-            for _ in 0..<count {
-                out.append(try decoder.readFloat64())
-            }
-            self.doubleArrayValue = out
-        }
+        self.byteArrayValue = try decoder.readUInt8Array(count: decoder.readByteSequenceCount())
+        self.boolArrayValue = try decoder.readBoolArray(count: decoder.readSequenceCount())
+        self.integerArrayValue = try decoder.readInt64Array(count: decoder.readSequenceCount())
+        self.doubleArrayValue = try decoder.readFloat64Array(count: decoder.readSequenceCount())
         do {
             let count = try decoder.readSequenceCount()
             var out: [String] = []
