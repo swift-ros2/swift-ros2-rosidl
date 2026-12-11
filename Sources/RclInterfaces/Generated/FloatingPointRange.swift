@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/msg/FloatingPointRange
-public struct FloatingPointRange: ROS2Message, Equatable, Sendable {
+public struct FloatingPointRange: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/msg/FloatingPointRange",
         typeHash: "RIHS01_e6af23a23c177fee5f3075c8b1e435162a9b63c863d78c06017460b49684262d"
@@ -35,5 +35,21 @@ public struct FloatingPointRange: ROS2Message, Equatable, Sendable {
         self.fromValue = try decoder.readFloat64()
         self.toValue = try decoder.readFloat64()
         self.step = try decoder.readFloat64()
+    }
+
+    public static let rosTypeName = "rcl_interfaces/msg/FloatingPointRange"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "from_value", type: .float64),
+        ROS2Field(name: "to_value", type: .float64),
+        ROS2Field(name: "step", type: .float64),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .float(fromValue)
+        case 1: return .float(toValue)
+        case 2: return .float(step)
+        default: return nil
+        }
     }
 }

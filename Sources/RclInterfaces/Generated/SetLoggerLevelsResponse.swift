@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/srv/SetLoggerLevels_Response
-public struct SetLoggerLevelsResponse: ROS2Message, Equatable, Sendable {
+public struct SetLoggerLevelsResponse: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/srv/SetLoggerLevels_Response",
         typeHash: "RIHS01_ba51739027e57cb9120015737f4618579684047d862b2b16a76bc399d987d6d3"
@@ -33,6 +33,18 @@ public struct SetLoggerLevelsResponse: ROS2Message, Equatable, Sendable {
                 out.append(try SetLoggerLevelsResult(from: decoder))
             }
             self.results = out
+        }
+    }
+
+    public static let rosTypeName = "rcl_interfaces/srv/SetLoggerLevels_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "results", type: .sequence(.message(SetLoggerLevelsResult.self), maxLength: nil))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .array(ROS2ArrayValue(results))
+        default: return nil
         }
     }
 }

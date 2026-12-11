@@ -6,7 +6,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// std_msgs/msg/Header
-public struct Header: ROS2Message, Equatable, Sendable {
+public struct Header: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "std_msgs/msg/Header",
         typeHash: "RIHS01_f49fb3ae2cf070f793645ff749683ac6b06203e41c891e17701b1cb597ce6a01"
@@ -31,5 +31,19 @@ public struct Header: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.stamp = try Time(from: decoder)
         self.frameId = try decoder.readString()
+    }
+
+    public static let rosTypeName = "std_msgs/msg/Header"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "stamp", type: .message(Time.self)),
+        ROS2Field(name: "frame_id", type: .string(maxLength: nil)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(stamp)
+        case 1: return .string(frameId)
+        default: return nil
+        }
     }
 }

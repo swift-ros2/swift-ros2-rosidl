@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// fixture_msgs/srv/Probe_Response
-public struct ProbeResponse: ROS2Message, Equatable, Sendable {
+public struct ProbeResponse: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         let typeHash: String?
         if !distro.supportsTypeHash {
@@ -54,5 +54,23 @@ public struct ProbeResponse: ROS2Message, Equatable, Sendable {
             self.success = false
         }
         self.status = try decoder.readUInt8()
+    }
+
+    public static let rosTypeName = "fixture_msgs/srv/Probe_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "success", type: .bool, since: .lyrical),
+        ROS2Field(name: "status", type: .uint8),
+    ]
+    public static let constants: [ROS2Constant] = [
+        ROS2Constant(name: "OK", type: .uint8, value: "0"),
+        ROS2Constant(name: "BUSY", type: .uint8, value: "2"),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .bool(success)
+        case 1: return .uint(UInt64(status))
+        default: return nil
+        }
     }
 }

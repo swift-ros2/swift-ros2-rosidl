@@ -44,7 +44,7 @@ public enum ShiftAction: ROS2Action {
 
     public static var typeInfo: ROS2ActionTypeInfo { typeInfo(for: .jazzy) }
 
-    public struct Goal: CDRCodable, Equatable, Sendable {
+    public struct Goal: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         /// Before Lyrical only. Not encoded for Lyrical and later; decoded there as `0`.
         public var order: Int32
 
@@ -71,9 +71,21 @@ public enum ShiftAction: ROS2Action {
                 _ = try decoder.readUInt8()
             }
         }
+
+        public static let rosTypeName = "fixture_msgs/action/Shift_Goal"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "order", type: .int32, until: .lyrical)
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .int(Int64(order))
+            default: return nil
+            }
+        }
     }
 
-    public struct Result: CDRCodable, Equatable, Sendable {
+    public struct Result: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         public var code: Int32
 
         public init(code: Int32 = 0) {
@@ -87,9 +99,21 @@ public enum ShiftAction: ROS2Action {
         public init(from decoder: CDRDecoder) throws {
             self.code = try decoder.readInt32()
         }
+
+        public static let rosTypeName = "fixture_msgs/action/Shift_Result"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "code", type: .int32)
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .int(Int64(code))
+            default: return nil
+            }
+        }
     }
 
-    public struct Feedback: CDRCodable, Equatable, Sendable {
+    public struct Feedback: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         /// Lyrical and later only. Not encoded for an earlier distribution; decoded there as `0.0`.
         public var x: Float
 
@@ -116,11 +140,23 @@ public enum ShiftAction: ROS2Action {
                 _ = try decoder.readUInt8()
             }
         }
+
+        public static let rosTypeName = "fixture_msgs/action/Shift_Feedback"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "x", type: .float32, since: .lyrical)
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .float(Double(x))
+            default: return nil
+            }
+        }
     }
 }
 
 /// fixture_msgs/action/Shift_SendGoal_Request
-public struct Shift_SendGoal_Request: ROS2Message, Equatable, Sendable {
+public struct Shift_SendGoal_Request: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         let typeHash: String?
         if !distro.supportsTypeHash {
@@ -158,10 +194,24 @@ public struct Shift_SendGoal_Request: ROS2Message, Equatable, Sendable {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
         self.goal = try ShiftAction.Goal(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/Shift_SendGoal_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self)),
+        ROS2Field(name: "goal", type: .message(ShiftAction.Goal.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        case 1: return .message(goal)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/Shift_SendGoal_Response
-public struct Shift_SendGoal_Response: ROS2Message, Equatable, Sendable {
+public struct Shift_SendGoal_Response: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/Shift_SendGoal_Response",
         typeHash: "RIHS01_8fc1b5b8d1427f3bbb6445a8e5b957db53c4de3ce80706a6ee34eb011f550988"
@@ -187,10 +237,24 @@ public struct Shift_SendGoal_Response: ROS2Message, Equatable, Sendable {
         self.accepted = try decoder.readBool()
         self.stamp = try Time(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/Shift_SendGoal_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "accepted", type: .bool),
+        ROS2Field(name: "stamp", type: .message(Time.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .bool(accepted)
+        case 1: return .message(stamp)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/Shift_GetResult_Request
-public struct Shift_GetResult_Request: ROS2Message, Equatable, Sendable {
+public struct Shift_GetResult_Request: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/Shift_GetResult_Request",
         typeHash: "RIHS01_277d4d95273d7fbae4a06ec7aa436930efd368287948e7b51782678fc434976d"
@@ -209,10 +273,22 @@ public struct Shift_GetResult_Request: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/Shift_GetResult_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/Shift_GetResult_Response
-public struct Shift_GetResult_Response: ROS2Message, Equatable, Sendable {
+public struct Shift_GetResult_Response: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/Shift_GetResult_Response",
         typeHash: "RIHS01_d6ceed0bec6f0e1d051c7c8bbac8de0ad5c12c68192d909b5f48be6551b67a26"
@@ -238,10 +314,24 @@ public struct Shift_GetResult_Response: ROS2Message, Equatable, Sendable {
         self.status = try decoder.readInt8()
         self.result = try ShiftAction.Result(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/Shift_GetResult_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "status", type: .int8),
+        ROS2Field(name: "result", type: .message(ShiftAction.Result.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(Int64(status))
+        case 1: return .message(result)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/Shift_FeedbackMessage
-public struct Shift_FeedbackMessage: ROS2Message, Equatable, Sendable {
+public struct Shift_FeedbackMessage: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         let typeHash: String?
         if !distro.supportsTypeHash {
@@ -278,5 +368,19 @@ public struct Shift_FeedbackMessage: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
         self.feedback = try ShiftAction.Feedback(from: decoder)
+    }
+
+    public static let rosTypeName = "fixture_msgs/action/Shift_FeedbackMessage"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self)),
+        ROS2Field(name: "feedback", type: .message(ShiftAction.Feedback.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        case 1: return .message(feedback)
+        default: return nil
+        }
     }
 }

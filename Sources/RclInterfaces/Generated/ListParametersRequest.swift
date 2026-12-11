@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/srv/ListParameters_Request
-public struct ListParametersRequest: ROS2Message, Equatable, Sendable {
+public struct ListParametersRequest: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/srv/ListParameters_Request",
         typeHash: "RIHS01_a1b0b5d6b967a5b8ac5bc8563c3ea678f349e312a6a4967227c5a96bc5ce38df"
@@ -44,5 +44,22 @@ public struct ListParametersRequest: ROS2Message, Equatable, Sendable {
             self.prefixes = out
         }
         self.depth = try decoder.readUInt64()
+    }
+
+    public static let rosTypeName = "rcl_interfaces/srv/ListParameters_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "prefixes", type: .sequence(.string(maxLength: nil), maxLength: nil)),
+        ROS2Field(name: "depth", type: .uint64),
+    ]
+    public static let constants: [ROS2Constant] = [
+        ROS2Constant(name: "DEPTH_RECURSIVE", type: .uint64, value: "0")
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .array(ROS2ArrayValue(prefixes))
+        case 1: return .uint(depth)
+        default: return nil
+        }
     }
 }

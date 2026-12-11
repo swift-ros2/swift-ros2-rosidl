@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/srv/ListParameters_Response
-public struct ListParametersResponse: ROS2Message, Equatable, Sendable {
+public struct ListParametersResponse: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/srv/ListParameters_Response",
         typeHash: "RIHS01_31b937b82de3612426be79f231e386259f97e8dc843e3f2845288b4bfa296bdd"
@@ -23,5 +23,17 @@ public struct ListParametersResponse: ROS2Message, Equatable, Sendable {
 
     public init(from decoder: CDRDecoder) throws {
         self.result = try ListParametersResult(from: decoder)
+    }
+
+    public static let rosTypeName = "rcl_interfaces/srv/ListParameters_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "result", type: .message(ListParametersResult.self))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(result)
+        default: return nil
+        }
     }
 }

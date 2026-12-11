@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// fixture_msgs/msg/Grow
-public struct Grow: ROS2Message, Equatable, Sendable {
+public struct Grow: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         let typeHash: String?
         if !distro.supportsTypeHash {
@@ -60,6 +60,20 @@ public struct Grow: ROS2Message, Equatable, Sendable {
         }
         if decoder.schemaDistro >= .jazzy && decoder.schemaDistro < .lyrical {
             _ = try decoder.readUInt8()
+        }
+    }
+
+    public static let rosTypeName = "fixture_msgs/msg/Grow"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "old", type: .int32, until: .jazzy),
+        ROS2Field(name: "x", type: .float64, since: .lyrical),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(Int64(old))
+        case 1: return .float(x)
+        default: return nil
         }
     }
 }

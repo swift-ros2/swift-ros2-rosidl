@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/srv/SetParametersAtomically_Request
-public struct SetParametersAtomicallyRequest: ROS2Message, Equatable, Sendable {
+public struct SetParametersAtomicallyRequest: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/srv/SetParametersAtomically_Request",
         typeHash: "RIHS01_db0bd950ed5ed867a0e90b225e44dea382d762c0762ff3e0ee842190042a59e5"
@@ -33,6 +33,18 @@ public struct SetParametersAtomicallyRequest: ROS2Message, Equatable, Sendable {
                 out.append(try Parameter(from: decoder))
             }
             self.parameters = out
+        }
+    }
+
+    public static let rosTypeName = "rcl_interfaces/srv/SetParametersAtomically_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "parameters", type: .sequence(.message(Parameter.self), maxLength: nil))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .array(ROS2ArrayValue(parameters))
+        default: return nil
         }
     }
 }

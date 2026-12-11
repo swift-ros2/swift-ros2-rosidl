@@ -50,6 +50,16 @@ struct SwiftROS2GenCommand: ParsableCommand {
     )
     var module: [String] = []
 
+    @Flag(
+        name: .long,
+        help: """
+            Also write one <Package>MessageTypes.swift per emitted package, an enum whose `all` lists the package's \
+            message types (<package>/msg/…) for code that looks a type up by its ROS name. Not for the build plugin, \
+            which declares one output file per .msg.
+            """
+    )
+    var emitTypeLists: Bool = false
+
     @Option(
         name: .long,
         help:
@@ -150,7 +160,7 @@ struct SwiftROS2GenCommand: ParsableCommand {
         let files: [GeneratedFile]
         var oracleSamples: [GeneratedFile] = []
         do {
-            files = try Pipeline.generateMulti(runs, moduleNames: moduleNames)
+            files = try Pipeline.generateMulti(runs, moduleNames: moduleNames, emitTypeLists: emitTypeLists)
             if emitOracleSamples != nil {
                 oracleSamples = try Pipeline.generateOracleSamples(runs, moduleNames: moduleNames)
             }

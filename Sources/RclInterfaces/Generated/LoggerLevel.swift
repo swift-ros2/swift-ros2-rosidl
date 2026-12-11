@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/msg/LoggerLevel
-public struct LoggerLevel: ROS2Message, Equatable, Sendable {
+public struct LoggerLevel: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/msg/LoggerLevel",
         typeHash: "RIHS01_95785cc42f048ab4f395af65035aeaf2181d8e1c7a44edb8ad4558445fdb43c0"
@@ -43,5 +43,27 @@ public struct LoggerLevel: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.name = try decoder.readString()
         self.level = try decoder.readUInt32()
+    }
+
+    public static let rosTypeName = "rcl_interfaces/msg/LoggerLevel"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "name", type: .string(maxLength: nil)),
+        ROS2Field(name: "level", type: .uint32),
+    ]
+    public static let constants: [ROS2Constant] = [
+        ROS2Constant(name: "LOG_LEVEL_UNKNOWN", type: .uint8, value: "0"),
+        ROS2Constant(name: "LOG_LEVEL_DEBUG", type: .uint8, value: "10"),
+        ROS2Constant(name: "LOG_LEVEL_INFO", type: .uint8, value: "20"),
+        ROS2Constant(name: "LOG_LEVEL_WARN", type: .uint8, value: "30"),
+        ROS2Constant(name: "LOG_LEVEL_ERROR", type: .uint8, value: "40"),
+        ROS2Constant(name: "LOG_LEVEL_FATAL", type: .uint8, value: "50"),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .string(name)
+        case 1: return .uint(UInt64(level))
+        default: return nil
+        }
     }
 }

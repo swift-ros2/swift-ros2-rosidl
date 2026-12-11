@@ -58,7 +58,7 @@ public enum MergeAction: ROS2Action {
 
     public static var typeInfo: ROS2ActionTypeInfo { typeInfo(for: .jazzy) }
 
-    public struct Goal: CDRCodable, Equatable, Sendable {
+    public struct Goal: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         public var order: Int32
         /// Kilted and later only. Not encoded for an earlier distribution; decoded there as `""`.
         public var behavior: String
@@ -86,9 +86,23 @@ public enum MergeAction: ROS2Action {
                 self.behavior = ""
             }
         }
+
+        public static let rosTypeName = "fixture_msgs/action/Merge_Goal"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "order", type: .int32),
+            ROS2Field(name: "behavior", type: .string(maxLength: nil), since: .kilted),
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .int(Int64(order))
+            case 1: return .string(behavior)
+            default: return nil
+            }
+        }
     }
 
-    public struct Result: CDRCodable, Equatable, Sendable {
+    public struct Result: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         // swift-format-ignore: AlwaysUseLowerCamelCase
         public static let NONE: UInt16 = 0
         // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -139,9 +153,30 @@ public enum MergeAction: ROS2Action {
                 self.errorMsg = try decoder.readString()
             }
         }
+
+        public static let rosTypeName = "fixture_msgs/action/Merge_Result"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "result", type: .message(EmptyMsg.self), until: .jazzy),
+            ROS2Field(name: "error_code", type: .uint16, since: .jazzy),
+            ROS2Field(name: "error_msg", type: .string(maxLength: nil), since: .jazzy),
+        ]
+        public static let constants: [ROS2Constant] = [
+            ROS2Constant(name: "NONE", type: .uint16, value: "0"),
+            ROS2Constant(name: "TIMEOUT", type: .uint16, value: "9003"),
+            ROS2Constant(name: "GOAL_REJECTED", type: .uint16, value: "1"),
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .message(result)
+            case 1: return .uint(UInt64(errorCode))
+            case 2: return .string(errorMsg)
+            default: return nil
+            }
+        }
     }
 
-    public struct Feedback: CDRCodable, Equatable, Sendable {
+    public struct Feedback: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         public var progress: Float
         /// Lyrical and later only. Not encoded for an earlier distribution; decoded there as `0.0`.
         public var trackingError: Float
@@ -169,11 +204,25 @@ public enum MergeAction: ROS2Action {
                 self.trackingError = 0.0
             }
         }
+
+        public static let rosTypeName = "fixture_msgs/action/Merge_Feedback"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "progress", type: .float32),
+            ROS2Field(name: "tracking_error", type: .float32, since: .lyrical),
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .float(Double(progress))
+            case 1: return .float(Double(trackingError))
+            default: return nil
+            }
+        }
     }
 }
 
 /// fixture_msgs/action/Merge_SendGoal_Request
-public struct Merge_SendGoal_Request: ROS2Message, Equatable, Sendable {
+public struct Merge_SendGoal_Request: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         let typeHash: String?
         if !distro.supportsTypeHash {
@@ -211,10 +260,24 @@ public struct Merge_SendGoal_Request: ROS2Message, Equatable, Sendable {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
         self.goal = try MergeAction.Goal(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/Merge_SendGoal_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self)),
+        ROS2Field(name: "goal", type: .message(MergeAction.Goal.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        case 1: return .message(goal)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/Merge_SendGoal_Response
-public struct Merge_SendGoal_Response: ROS2Message, Equatable, Sendable {
+public struct Merge_SendGoal_Response: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/Merge_SendGoal_Response",
         typeHash: "RIHS01_3b89cdc503c7c2fad15a9280552b4684d9b8bd5d5bfee2e2136b17d37a4876de"
@@ -240,10 +303,24 @@ public struct Merge_SendGoal_Response: ROS2Message, Equatable, Sendable {
         self.accepted = try decoder.readBool()
         self.stamp = try Time(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/Merge_SendGoal_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "accepted", type: .bool),
+        ROS2Field(name: "stamp", type: .message(Time.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .bool(accepted)
+        case 1: return .message(stamp)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/Merge_GetResult_Request
-public struct Merge_GetResult_Request: ROS2Message, Equatable, Sendable {
+public struct Merge_GetResult_Request: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/Merge_GetResult_Request",
         typeHash: "RIHS01_3434aa6d2ed390d6241ce02b5ad43ec28185892ebd48679dcb0190c0a2265b29"
@@ -262,10 +339,22 @@ public struct Merge_GetResult_Request: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/Merge_GetResult_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/Merge_GetResult_Response
-public struct Merge_GetResult_Response: ROS2Message, Equatable, Sendable {
+public struct Merge_GetResult_Response: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "fixture_msgs/action/Merge_GetResult_Response",
         typeHash: "RIHS01_93fd1928d70f0743b8e9aca4f7996ffc16fc4feb3a650eabe6639a247af8e122"
@@ -291,10 +380,24 @@ public struct Merge_GetResult_Response: ROS2Message, Equatable, Sendable {
         self.status = try decoder.readInt8()
         self.result = try MergeAction.Result(from: decoder)
     }
+
+    public static let rosTypeName = "fixture_msgs/action/Merge_GetResult_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "status", type: .int8),
+        ROS2Field(name: "result", type: .message(MergeAction.Result.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(Int64(status))
+        case 1: return .message(result)
+        default: return nil
+        }
+    }
 }
 
 /// fixture_msgs/action/Merge_FeedbackMessage
-public struct Merge_FeedbackMessage: ROS2Message, Equatable, Sendable {
+public struct Merge_FeedbackMessage: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         let typeHash: String?
         if !distro.supportsTypeHash {
@@ -331,5 +434,19 @@ public struct Merge_FeedbackMessage: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
         self.feedback = try MergeAction.Feedback(from: decoder)
+    }
+
+    public static let rosTypeName = "fixture_msgs/action/Merge_FeedbackMessage"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self)),
+        ROS2Field(name: "feedback", type: .message(MergeAction.Feedback.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        case 1: return .message(feedback)
+        default: return nil
+        }
     }
 }

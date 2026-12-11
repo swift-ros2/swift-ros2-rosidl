@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// action_msgs/srv/CancelGoal_Request
-public struct CancelGoalRequest: ROS2Message, Equatable, Sendable {
+public struct CancelGoalRequest: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "action_msgs/srv/CancelGoal_Request",
         typeHash: "RIHS01_3d3c84653c1f96918086887e1dcb236faec88b81a5b14fd4cf4840065bcdf8af"
@@ -23,5 +23,17 @@ public struct CancelGoalRequest: ROS2Message, Equatable, Sendable {
 
     public init(from decoder: CDRDecoder) throws {
         self.goalInfo = try GoalInfo(from: decoder)
+    }
+
+    public static let rosTypeName = "action_msgs/srv/CancelGoal_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_info", type: .message(GoalInfo.self))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalInfo)
+        default: return nil
+        }
     }
 }

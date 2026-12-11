@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// rcl_interfaces/msg/ParameterType
-public struct ParameterType: ROS2Message, Equatable, Sendable {
+public struct ParameterType: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "rcl_interfaces/msg/ParameterType",
         typeHash: "RIHS01_df29ed057a834862187be24dd187d981790ff3ea6502f4cd27b432cbc42c6d46"
@@ -41,4 +41,21 @@ public struct ParameterType: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         _ = try decoder.readUInt8()
     }
+
+    public static let rosTypeName = "rcl_interfaces/msg/ParameterType"
+    public static let fields: [ROS2Field] = []
+    public static let constants: [ROS2Constant] = [
+        ROS2Constant(name: "PARAMETER_NOT_SET", type: .uint8, value: "0"),
+        ROS2Constant(name: "PARAMETER_BOOL", type: .uint8, value: "1"),
+        ROS2Constant(name: "PARAMETER_INTEGER", type: .uint8, value: "2"),
+        ROS2Constant(name: "PARAMETER_DOUBLE", type: .uint8, value: "3"),
+        ROS2Constant(name: "PARAMETER_STRING", type: .uint8, value: "4"),
+        ROS2Constant(name: "PARAMETER_BYTE_ARRAY", type: .uint8, value: "5"),
+        ROS2Constant(name: "PARAMETER_BOOL_ARRAY", type: .uint8, value: "6"),
+        ROS2Constant(name: "PARAMETER_INTEGER_ARRAY", type: .uint8, value: "7"),
+        ROS2Constant(name: "PARAMETER_DOUBLE_ARRAY", type: .uint8, value: "8"),
+        ROS2Constant(name: "PARAMETER_STRING_ARRAY", type: .uint8, value: "9"),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? { nil }
 }

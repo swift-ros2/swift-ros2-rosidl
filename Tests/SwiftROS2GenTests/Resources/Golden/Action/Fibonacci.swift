@@ -22,7 +22,7 @@ public enum FibonacciAction: ROS2Action {
         getResultServiceTypeHash: "RIHS01_1b0de0d5d29dc955d92f546706568428632771db13ec84c15ec1c1a59f424a57"
     )
 
-    public struct Goal: CDRCodable, Equatable, Sendable {
+    public struct Goal: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         public var order: Int32
 
         public init(order: Int32 = 0) {
@@ -36,9 +36,21 @@ public enum FibonacciAction: ROS2Action {
         public init(from decoder: CDRDecoder) throws {
             self.order = try decoder.readInt32()
         }
+
+        public static let rosTypeName = "example_interfaces/action/Fibonacci_Goal"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "order", type: .int32)
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .int(Int64(order))
+            default: return nil
+            }
+        }
     }
 
-    public struct Result: CDRCodable, Equatable, Sendable {
+    public struct Result: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         public var sequence: [Int32]
 
         public init(sequence: [Int32] = []) {
@@ -53,9 +65,21 @@ public enum FibonacciAction: ROS2Action {
         public init(from decoder: CDRDecoder) throws {
             self.sequence = try decoder.readInt32Array(count: decoder.readSequenceCount())
         }
+
+        public static let rosTypeName = "example_interfaces/action/Fibonacci_Result"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "sequence", type: .sequence(.int32, maxLength: nil))
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .array(ROS2ArrayValue(sequence))
+            default: return nil
+            }
+        }
     }
 
-    public struct Feedback: CDRCodable, Equatable, Sendable {
+    public struct Feedback: CDRCodable, ROS2DescribedMessage, Equatable, Sendable {
         public var sequence: [Int32]
 
         public init(sequence: [Int32] = []) {
@@ -69,12 +93,24 @@ public enum FibonacciAction: ROS2Action {
 
         public init(from decoder: CDRDecoder) throws {
             self.sequence = try decoder.readInt32Array(count: decoder.readSequenceCount())
+        }
+
+        public static let rosTypeName = "example_interfaces/action/Fibonacci_Feedback"
+        public static let fields: [ROS2Field] = [
+            ROS2Field(name: "sequence", type: .sequence(.int32, maxLength: nil))
+        ]
+
+        public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+            switch index {
+            case 0: return .array(ROS2ArrayValue(sequence))
+            default: return nil
+            }
         }
     }
 }
 
 /// example_interfaces/action/Fibonacci_SendGoal_Request
-public struct Fibonacci_SendGoal_Request: ROS2Message, Equatable, Sendable {
+public struct Fibonacci_SendGoal_Request: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "example_interfaces/action/Fibonacci_SendGoal_Request",
         typeHash: "RIHS01_3d088942b413247db536576f0286768c6be8fcd5d0c9a5d544f359fba090a238"
@@ -100,10 +136,24 @@ public struct Fibonacci_SendGoal_Request: ROS2Message, Equatable, Sendable {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
         self.goal = try FibonacciAction.Goal(from: decoder)
     }
+
+    public static let rosTypeName = "example_interfaces/action/Fibonacci_SendGoal_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self)),
+        ROS2Field(name: "goal", type: .message(FibonacciAction.Goal.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        case 1: return .message(goal)
+        default: return nil
+        }
+    }
 }
 
 /// example_interfaces/action/Fibonacci_SendGoal_Response
-public struct Fibonacci_SendGoal_Response: ROS2Message, Equatable, Sendable {
+public struct Fibonacci_SendGoal_Response: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "example_interfaces/action/Fibonacci_SendGoal_Response",
         typeHash: "RIHS01_d8c07bb3d5b766fe4b43159c9a5222af5214e2fcc29229b991d826166c512be1"
@@ -129,10 +179,24 @@ public struct Fibonacci_SendGoal_Response: ROS2Message, Equatable, Sendable {
         self.accepted = try decoder.readBool()
         self.stamp = try Time(from: decoder)
     }
+
+    public static let rosTypeName = "example_interfaces/action/Fibonacci_SendGoal_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "accepted", type: .bool),
+        ROS2Field(name: "stamp", type: .message(Time.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .bool(accepted)
+        case 1: return .message(stamp)
+        default: return nil
+        }
+    }
 }
 
 /// example_interfaces/action/Fibonacci_GetResult_Request
-public struct Fibonacci_GetResult_Request: ROS2Message, Equatable, Sendable {
+public struct Fibonacci_GetResult_Request: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "example_interfaces/action/Fibonacci_GetResult_Request",
         typeHash: "RIHS01_c8a4f5e7d13b81286ee1043e2ecd084281cecf1ff06aaa799464f5f15479f003"
@@ -151,10 +215,22 @@ public struct Fibonacci_GetResult_Request: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
     }
+
+    public static let rosTypeName = "example_interfaces/action/Fibonacci_GetResult_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        default: return nil
+        }
+    }
 }
 
 /// example_interfaces/action/Fibonacci_GetResult_Response
-public struct Fibonacci_GetResult_Response: ROS2Message, Equatable, Sendable {
+public struct Fibonacci_GetResult_Response: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "example_interfaces/action/Fibonacci_GetResult_Response",
         typeHash: "RIHS01_6021dc98ab9b4bbe395e48aa4de81ee5f68eb570f88358affcc648146668b24f"
@@ -180,10 +256,24 @@ public struct Fibonacci_GetResult_Response: ROS2Message, Equatable, Sendable {
         self.status = try decoder.readInt8()
         self.result = try FibonacciAction.Result(from: decoder)
     }
+
+    public static let rosTypeName = "example_interfaces/action/Fibonacci_GetResult_Response"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "status", type: .int8),
+        ROS2Field(name: "result", type: .message(FibonacciAction.Result.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(Int64(status))
+        case 1: return .message(result)
+        default: return nil
+        }
+    }
 }
 
 /// example_interfaces/action/Fibonacci_FeedbackMessage
-public struct Fibonacci_FeedbackMessage: ROS2Message, Equatable, Sendable {
+public struct Fibonacci_FeedbackMessage: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "example_interfaces/action/Fibonacci_FeedbackMessage",
         typeHash: "RIHS01_c1de71afd52e49a89c53d8262366884185bc0a02f78ce051c4e46b0a7fe59bb2"
@@ -208,5 +298,19 @@ public struct Fibonacci_FeedbackMessage: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.goalId = try UniqueIdentifierUUID(from: decoder)
         self.feedback = try FibonacciAction.Feedback(from: decoder)
+    }
+
+    public static let rosTypeName = "example_interfaces/action/Fibonacci_FeedbackMessage"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "goal_id", type: .message(UniqueIdentifierUUID.self)),
+        ROS2Field(name: "feedback", type: .message(FibonacciAction.Feedback.self)),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .message(goalId)
+        case 1: return .message(feedback)
+        default: return nil
+        }
     }
 }

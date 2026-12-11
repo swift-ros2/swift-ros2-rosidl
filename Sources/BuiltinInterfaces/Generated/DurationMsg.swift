@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// builtin_interfaces/msg/Duration
-public struct DurationMsg: ROS2Message, Equatable, Sendable {
+public struct DurationMsg: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "builtin_interfaces/msg/Duration",
         typeHash: "RIHS01_e8d009f659816f758b75334ee1a9ca5b5c0b859843261f14c7f937349599d93b"
@@ -30,5 +30,19 @@ public struct DurationMsg: ROS2Message, Equatable, Sendable {
     public init(from decoder: CDRDecoder) throws {
         self.sec = try decoder.readInt32()
         self.nanosec = try decoder.readUInt32()
+    }
+
+    public static let rosTypeName = "builtin_interfaces/msg/Duration"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "sec", type: .int32),
+        ROS2Field(name: "nanosec", type: .uint32),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(Int64(sec))
+        case 1: return .uint(UInt64(nanosec))
+        default: return nil
+        }
     }
 }

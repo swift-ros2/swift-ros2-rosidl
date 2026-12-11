@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// fixture_msgs/srv/Probe_Request
-public struct ProbeRequest: ROS2Message, Equatable, Sendable {
+public struct ProbeRequest: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static func typeInfo(for distro: ROS2Distro) -> ROS2MessageTypeInfo {
         let typeHash: String?
         if !distro.supportsTypeHash {
@@ -59,6 +59,22 @@ public struct ProbeRequest: ROS2Message, Equatable, Sendable {
             self.tolerance = try decoder.readFloat64()
         } else {
             self.tolerance = 0.5
+        }
+    }
+
+    public static let rosTypeName = "fixture_msgs/srv/Probe_Request"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "target", type: .int32),
+        ROS2Field(name: "legacy_mode", type: .string(maxLength: nil), until: .jazzy),
+        ROS2Field(name: "tolerance", type: .float64, defaultValue: "0.5", since: .kilted),
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .int(Int64(target))
+        case 1: return .string(legacyMode)
+        case 2: return .float(tolerance)
+        default: return nil
         }
     }
 }

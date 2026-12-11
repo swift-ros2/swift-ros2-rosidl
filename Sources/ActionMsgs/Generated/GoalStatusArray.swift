@@ -5,7 +5,7 @@ import SwiftROS2CDR
 import SwiftROS2Messages
 
 /// action_msgs/msg/GoalStatusArray
-public struct GoalStatusArray: ROS2Message, Equatable, Sendable {
+public struct GoalStatusArray: ROS2Message, ROS2DescribedMessage, Equatable, Sendable {
     public static let typeInfo = ROS2MessageTypeInfo(
         typeName: "action_msgs/msg/GoalStatusArray",
         typeHash: "RIHS01_6c1684b00f177d37438febe6e709fc4e2b0d4248dca4854946f9ed8b30cda83e"
@@ -33,6 +33,18 @@ public struct GoalStatusArray: ROS2Message, Equatable, Sendable {
                 out.append(try GoalStatus(from: decoder))
             }
             self.statusList = out
+        }
+    }
+
+    public static let rosTypeName = "action_msgs/msg/GoalStatusArray"
+    public static let fields: [ROS2Field] = [
+        ROS2Field(name: "status_list", type: .sequence(.message(GoalStatus.self), maxLength: nil))
+    ]
+
+    public func value(ofFieldAt index: Int) -> ROS2FieldValue? {
+        switch index {
+        case 0: return .array(ROS2ArrayValue(statusList))
+        default: return nil
         }
     }
 }
