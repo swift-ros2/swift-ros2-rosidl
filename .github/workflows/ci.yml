@@ -165,18 +165,14 @@ jobs:
       - name: Install Swift Android SDK
         uses: ./.github/actions/install-swift-android-sdk
         with:
-          # Pinned via repository variables so values can be rotated
-          # without a code change. Set both at
-          # github.com/swift-ros2/swift-ros2-rosidl/settings/variables/actions:
-          #   SWIFT_ANDROID_SDK_URL      — full https URL of the
-          #                                .artifactbundle from
-          #                                swift.org/install/android
-          #   SWIFT_ANDROID_SDK_CHECKSUM — SHA-256 hex string from the
-          #                                same page
-          # If either is unset, the action fails fast with an actionable
-          # message.
-          sdk-url: ${{ vars.SWIFT_ANDROID_SDK_URL }}
-          sdk-checksum: ${{ vars.SWIFT_ANDROID_SDK_CHECKSUM }}
+          # The bundle of the Swift version installed above. The URL and the
+          # SHA-256 of a release are in
+          # https://www.swift.org/api/v1/install/releases.json; the action
+          # checks the download against the checksum. They are written here and
+          # not kept in Actions variables: GitHub passes no variables to a pull
+          # request from a fork, which then had no SDK to install.
+          sdk-url: https://download.swift.org/swift-6.3.1-release/android-sdk/swift-6.3.1-RELEASE/swift-6.3.1-RELEASE_android.artifactbundle.tar.gz
+          sdk-checksum: 8193a4e96538635131a154736c8896fba0e5a1c30e065524f00ed78719bac35a
           ndk-path: ${{ steps.setup-ndk.outputs.ndk-path }}
       - name: Swift version
         run: swift --version
