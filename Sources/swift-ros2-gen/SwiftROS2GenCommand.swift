@@ -98,15 +98,7 @@ struct SwiftROS2GenCommand: ParsableCommand {
     var diagnose: Bool = false
 
     func validate() throws {
-        if let distros {
-            for distro in distros.split(separator: ",", omittingEmptySubsequences: false) {
-                guard IRBuilder.distroOrder.contains(String(distro)) else {
-                    throw ValidationError(
-                        "unknown distro '\(distro)' in --distros (known distros: \(IRBuilder.distroOrder.joined(separator: ", ")))"
-                    )
-                }
-            }
-        }
+        _ = try distroAllowList()
         // Reject whitespace, quotes and newlines in a --module value before it is spliced into
         // emitted Swift `import` lines.
         for raw in module {
@@ -114,6 +106,16 @@ struct SwiftROS2GenCommand: ParsableCommand {
             guard parts.count == 2, !parts[0].isEmpty, ModuleIdentifier.isValid(parts[1]) else {
                 throw ValidationError("invalid --module '\(raw)' — expected <package_name>=<Module>")
             }
+        }
+    }
+
+    /// The `--distros` allow-list, or nil without one.
+    func distroAllowList() throws -> Set<String>? {
+        guard let distros else { return nil }
+        do {
+            return Set(try DistroAllowList.parse(distros, option: "--distros"))
+        } catch let error as DistroAllowListFormatError {
+            throw ValidationError(error.description)
         }
     }
 
@@ -203,9 +205,7 @@ struct SwiftROS2GenCommand: ParsableCommand {
     }
 
     func runVerifyMode(image: String) throws {
-        let allowedDistros: Set<String>? = distros.map {
-            Set($0.split(separator: ",").map(String.init))
-        }
+        let allowedDistros = try distroAllowList()
         let allowList: Set<String>? = types.map {
             Set($0.split(separator: ",").map(String.init))
         }

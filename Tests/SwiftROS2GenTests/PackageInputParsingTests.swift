@@ -12,15 +12,45 @@ struct PackageInputParsingTests {
     }
 
     @Test(
-        "an unknown distro names the option and known distros", arguments: ["jazy", "Jazzy", "unknown"],
-        ["--input", "--dependency"])
+        "an unknown distro names the option, the value and the known distros",
+        arguments: ["jazy", "Jazzy", "unknown"], ["--input", "--dependency"])
     func unknownDistro(distro: String, option: String) {
         #expect(
             throws: PackageInputFormatError(
                 description:
-                    "unknown distro '\(distro)' in \(option) (known distros: humble, jazzy, kilted, lyrical, rolling)")
+                    "unknown distro '\(distro)' in \(option) 'std_msgs=/idl/std_msgs@\(distro)' (known distros: humble, jazzy, kilted, lyrical, rolling)"
+            )
         ) {
             try PackageInput.parse("std_msgs=/idl/std_msgs@\(distro)", option: option)
+        }
+    }
+
+    @Test("the distro follows the last '@', so the path may contain '@' and '='")
+    func pathWithAtSign() throws {
+        let input = try PackageInput.parse("pkg_msgs=/work/a@b/x=y/pkg_msgs@jazzy", option: "--input")
+        #expect(input.name == "pkg_msgs")
+        #expect(input.directory.path == "/work/a@b/x=y/pkg_msgs")
+        #expect(input.distro == "jazzy")
+    }
+
+    @Test("a value without a path or with an empty distro is malformed")
+    func missingPathOrDistro() {
+        #expect(
+            throws: PackageInputFormatError(description: "malformed --input 'std_msgs=@jazzy' (missing '<path>')")
+        ) {
+            try PackageInput.parse("std_msgs=@jazzy", option: "--input")
+        }
+        #expect(
+            throws: PackageInputFormatError(
+                description: "malformed --input 'std_msgs=/idl/std_msgs@' (missing '@<distro>')")
+        ) {
+            try PackageInput.parse("std_msgs=/idl/std_msgs@", option: "--input")
+        }
+        #expect(
+            throws: PackageInputFormatError(
+                description: "malformed --input 'std_msgs=/idl/std_msgs@jazzy@' (missing '@<distro>')")
+        ) {
+            try PackageInput.parse("std_msgs=/idl/std_msgs@jazzy@", option: "--input")
         }
     }
 

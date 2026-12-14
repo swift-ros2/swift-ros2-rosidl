@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `DistroAllowList.parse(_:option:)` and `DistroAllowListFormatError` in `SwiftROS2Gen`: the
+  comma-separated list of distributions that `swift-ros2-gen --distros` takes, checked as the
+  command checks it.
+
+### Fixed
+
+- `swift-ros2-gen` rejects a distribution it does not know (#57, #63). A misspelled distribution
+  in `--input` or `--dependency` (`@jazy`) was taken without a word, and `--distros` ignored an
+  unknown name or an empty item (`jazzy,`). Each is now an error that names the option, the
+  whole value and the known distributions:
+  `unknown distro 'jazy' in --input 'demo_msgs=idl/demo_msgs@jazy' (known distros: humble,
+  jazzy, kilted, lyrical, rolling)`. This is stricter than 1.3.0: such a command exited 0 and
+  now fails, and `PackageInput.parse(_:option:)` throws for an unknown distribution.
+- A package path may contain `@`. The distribution of a `<package>=<path>@<distro>` value is
+  what follows the last `@`, not the first: `pkg_msgs=/work/a@b/pkg_msgs@jazzy` looked for the
+  package in `/work/a`. A value without a path (`pkg_msgs=@jazzy`) says that the path is missing.
+
 ## 1.3.0
 
 Generated types describe themselves: every message, service request and response, and action

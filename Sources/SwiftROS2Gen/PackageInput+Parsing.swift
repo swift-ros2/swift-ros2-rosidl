@@ -14,30 +14,35 @@ public struct PackageInputFormatError: Error, Equatable, CustomStringConvertible
 extension PackageInput {
     /// Parses a `<package>=<path>@<distro>` command-line value.
     ///
+    /// The package name ends at the first `=` and the distribution starts after the last `@`, so
+    /// the path may contain `=` and `@` (`pkg_msgs=/work/a@b/pkg_msgs@jazzy` reads `/work/a@b/pkg_msgs`).
+    ///
     /// - Parameters:
     ///   - raw: the value, e.g. `std_msgs=/idl/std_msgs@jazzy`.
     ///   - option: the option the value was passed to (`--input`, `--dependency`), used in the
     ///     error message so a malformed value is reported against the option that carried it.
-    /// - Throws: ``PackageInputFormatError`` when the `=` or the `@<distro>` part is missing,
-    ///   or the distribution is unknown.
+    /// - Throws: ``PackageInputFormatError`` when the `=`, the path or the `@<distro>` part is
+    ///   missing, or the distribution is none of ``IRBuilder/distroOrder``.
     public static func parse(_ raw: String, option: String) throws -> PackageInput {
         let eqParts = raw.split(separator: "=", maxSplits: 1).map(String.init)
         guard eqParts.count == 2 else {
             throw PackageInputFormatError(
                 description: "malformed \(option) '\(raw)' (expected '<package>=<path>@<distro>')")
         }
-        let atParts = eqParts[1].split(separator: "@", maxSplits: 1).map(String.init)
-        guard atParts.count == 2 else {
+        let location = eqParts[1]
+        guard let at = location.lastIndex(of: "@"), location.index(after: at) != location.endIndex else {
             throw PackageInputFormatError(description: "malformed \(option) '\(raw)' (missing '@<distro>')")
         }
-        guard IRBuilder.distroOrder.contains(atParts[1]) else {
+        let path = String(location[..<at])
+        let distro = String(location[location.index(after: at)...])
+        guard !path.isEmpty else {
+            throw PackageInputFormatError(description: "malformed \(option) '\(raw)' (missing '<path>')")
+        }
+        guard IRBuilder.distroOrder.contains(distro) else {
             throw PackageInputFormatError(
-                description:
-                    "unknown distro '\(atParts[1])' in \(option) (known distros: \(IRBuilder.distroOrder.joined(separator: ", ")))"
-            )
+                description: DistroAllowList.unknownDistroMessage(distro, option: option, value: raw))
         }
         return PackageInput(
-            name: eqParts[0], directory: URL(fileURLWithPath: atParts[0], isDirectory: true),
-            distro: atParts[1])
+            name: eqParts[0], directory: URL(fileURLWithPath: path, isDirectory: true), distro: distro)
     }
 }
