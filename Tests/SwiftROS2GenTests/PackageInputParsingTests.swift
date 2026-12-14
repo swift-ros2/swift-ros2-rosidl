@@ -5,6 +5,25 @@ import Testing
 
 @Suite("Package input parsing")
 struct PackageInputParsingTests {
+    @Test("every supported distro is accepted", arguments: IRBuilder.distroOrder, ["--input", "--dependency"])
+    func knownDistro(distro: String, option: String) throws {
+        let input = try PackageInput.parse("std_msgs=/idl/std_msgs@\(distro)", option: option)
+        #expect(input.distro == distro)
+    }
+
+    @Test(
+        "an unknown distro names the option and known distros", arguments: ["jazy", "Jazzy", "unknown"],
+        ["--input", "--dependency"])
+    func unknownDistro(distro: String, option: String) {
+        #expect(
+            throws: PackageInputFormatError(
+                description:
+                    "unknown distro '\(distro)' in \(option) (known distros: humble, jazzy, kilted, lyrical, rolling)")
+        ) {
+            try PackageInput.parse("std_msgs=/idl/std_msgs@\(distro)", option: option)
+        }
+    }
+
     @Test("a well-formed value yields the package, directory and distro")
     func wellFormed() throws {
         let input = try PackageInput.parse("std_msgs=/idl/std_msgs@jazzy", option: "--input")

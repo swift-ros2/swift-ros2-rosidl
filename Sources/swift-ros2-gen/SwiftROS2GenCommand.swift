@@ -98,6 +98,15 @@ struct SwiftROS2GenCommand: ParsableCommand {
     var diagnose: Bool = false
 
     func validate() throws {
+        if let distros {
+            for distro in distros.split(separator: ",", omittingEmptySubsequences: false) {
+                guard IRBuilder.distroOrder.contains(String(distro)) else {
+                    throw ValidationError(
+                        "unknown distro '\(distro)' in --distros (known distros: \(IRBuilder.distroOrder.joined(separator: ", ")))"
+                    )
+                }
+            }
+        }
         // Reject whitespace, quotes and newlines in a --module value before it is spliced into
         // emitted Swift `import` lines.
         for raw in module {
