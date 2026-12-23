@@ -56,9 +56,19 @@ public final class CDRDecoder {
     /// PointCloud2.data). 256 MB accommodates large sensor buffers while bounding DoS.
     public static let maxByteSequenceLength: Int = 256 * 1024 * 1024
 
-    /// Maximum length (including trailing null) allowed for a CDR string. 64 KB is
-    /// generous for any ROS 2 identifier, topic, frame_id, or status message.
-    public static let maxStringLength: Int = 64 * 1024
+    /// Maximum length (including trailing null) that a CDR string may declare: the cap of a byte
+    /// sequence, ``maxByteSequenceLength``. A string that declares more throws
+    /// ``CDRDecodingError/stringTooLarge(length:max:)``.
+    ///
+    /// The cap refuses a length that no real message carries, and that is all it is for. It is
+    /// not what bounds memory: a string is sliced out of the bytes that have arrived, after the
+    /// check that they are all there, and nothing is reserved from its length prefix. So a
+    /// smaller cap protects nothing and drops valid messages, as 64 KiB did. A `string` is not
+    /// only an identifier or a `frame_id`: a robot's URDF on `/robot_description` is one
+    /// `std_msgs/msg/String` of often hundreds of kilobytes, and JSON in a `String` can be
+    /// larger. A bounded string (`string<=N`) is also held to its own bound, by
+    /// ``readString(maxLength:)``.
+    public static let maxStringLength: Int = maxByteSequenceLength
 
     /// When true, deserialize the pre-Jazzy schema (omits fields added after Humble,
     /// e.g. `sensor_msgs/Range.variance`). Defaults to false = Jazzy-compatible.

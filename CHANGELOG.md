@@ -20,6 +20,16 @@
 - A package path may contain `@`. The distribution of a `<package>=<path>@<distro>` value is
   what follows the last `@`, not the first: `pkg_msgs=/work/a@b/pkg_msgs@jazzy` looked for the
   package in `/work/a`. A value without a path (`pkg_msgs=@jazzy`) says that the path is missing.
+- `CDRDecoder` reads a string of more than 64 KiB. `CDRDecoder.maxStringLength` was 64 KiB and a
+  longer string threw `CDRDecodingError.stringTooLarge`, so a subscriber dropped every message
+  that carried one: a robot's URDF on `/robot_description` (one `std_msgs/msg/String`, often
+  hundreds of kilobytes), JSON in a `String`, a `robot_description` parameter. The cap is now
+  that of a byte sequence, `CDRDecoder.maxByteSequenceLength` (256 MiB). The smaller cap
+  protected nothing: a string is sliced out of the bytes that have arrived, after the check
+  that they are all there, and nothing is reserved from its length prefix. A bounded string
+  (`string<=N`) keeps its own bound, and one whose bound is above 64 KiB is now read up to it.
+  `CDREncoder` wrote such strings all along; the wire bytes and the generated code do not
+  change.
 
 ## 1.3.0
 
