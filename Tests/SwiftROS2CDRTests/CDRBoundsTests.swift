@@ -94,6 +94,25 @@ final class CDRBoundsTests: XCTestCase {
     // MARK: - String bounds (S-2)
 
     func testStringRejectsOversizedLength() throws {
+        // The first length over the cap, which is that of a byte sequence: 256 MiB + 1 =
+        // 0x1000_0001. The buffer holds the length prefix alone, so the length is rejected with
+        // no such bytes present and the test allocates nothing large.
+        let body: [UInt8] = [0x01, 0x00, 0x00, 0x10]
+        let decoder = try CDRDecoder(data: cdrBuffer(body))
+        XCTAssertThrowsError(try decoder.readString()) { error in
+            guard case CDRDecodingError.stringTooLarge(let length, let max) = error else {
+                XCTFail("Expected stringTooLarge, got \(error)")
+                return
+            }
+            XCTAssertEqual(length, 0x1000_0001)
+            XCTAssertEqual(max, 256 * 1024 * 1024)
+            XCTAssertEqual(max, CDRDecoder.maxStringLength)
+            XCTAssertEqual(max, CDRDecoder.maxByteSequenceLength)
+        }
+    }
+
+    func testStringRejectsTheLargestLength() throws {
+        // The largest length a prefix can declare, again with no bytes behind it.
         let body: [UInt8] = [0xFF, 0xFF, 0xFF, 0xFF]
         let decoder = try CDRDecoder(data: cdrBuffer(body))
         XCTAssertThrowsError(try decoder.readString()) { error in
@@ -103,6 +122,21 @@ final class CDRBoundsTests: XCTestCase {
             }
             XCTAssertEqual(length, UInt32.max)
             XCTAssertEqual(max, CDRDecoder.maxStringLength)
+        }
+    }
+
+    func testStringLengthAtTheCapIsLeftToTheEndOfDataCheck() throws {
+        // 256 MiB = 0x1000_0000 is within the cap, so the decoder goes on to look for the bytes
+        // and reports that they are not there: a length prefix reserves nothing by itself.
+        let body: [UInt8] = [0x00, 0x00, 0x00, 0x10]
+        let decoder = try CDRDecoder(data: cdrBuffer(body))
+        XCTAssertThrowsError(try decoder.readString()) { error in
+            guard case CDRDecodingError.unexpectedEndOfData(let expected, let remaining) = error else {
+                XCTFail("Expected unexpectedEndOfData, got \(error)")
+                return
+            }
+            XCTAssertEqual(expected, 256 * 1024 * 1024)
+            XCTAssertEqual(remaining, 0)
         }
     }
 
