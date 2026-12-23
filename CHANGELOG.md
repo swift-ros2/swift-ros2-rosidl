@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
+
+`CDRDecoder` reads a string of more than 64 KiB, so a message that carries one arrives: a robot's
+URDF on `/robot_description`, JSON in a `String`. `swift-ros2-gen` rejects a distribution it does
+not know, where 1.3.0 took a misspelled one without a word, and a package path may contain `@`.
+`DistroAllowList` is new in `SwiftROS2Gen`. The wire bytes, the type hashes and the generated
+code do not change.
 
 ### Added
 
