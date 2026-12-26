@@ -18,6 +18,8 @@ the transports and node API in [swift-ros2](https://github.com/swift-ros2/swift-
 | `UniqueIdentifierMsgs` | `UniqueIdentifierUUID` |
 | `ActionMsgs` | `GoalInfo`, `GoalStatus`, `GoalStatusArray`, `CancelGoalSrv` |
 | `RclInterfaces` | parameter messages and services |
+| `TypeDescriptionInterfaces` | `TypeDescription`, `GetTypeDescriptionSrv`: how a node describes its types (Jazzy and later) |
+| `SwiftROS2Dynamic` | `DynamicMessageType`, `DynamicMessage`: messages of types that are known only at run time |
 | `SwiftROS2Gen`, `swift-ros2-gen`, `SwiftROS2GenPlugin` | the code generator |
 
 ## Generating a type package
@@ -363,6 +365,33 @@ committed. It covers only self-contained message packages:
 
 For anything else (services, actions, references to other packages, Humble variants), run the
 CLI and commit its output.
+
+## Types that are known only at run time
+
+`SwiftROS2Dynamic` reads and writes messages for which no Swift type was generated. A
+`DynamicMessageType` is made from one of three sources:
+
+- **A running node.** From Jazzy on, every node describes the types it uses in answer to
+  `~/get_type_description`: `DynamicMessageType(response.typeDescription, sources: response.typeSources)`.
+- **The text of `.msg` and `.srv` files** by ROS name, for Humble or a file on disk:
+  `DynamicMessageType(named: "nav_msgs/msg/Odometry", definitions: texts)`.
+- **A generated type**, so that one reader serves both: `DynamicMessageType(describing: Imu.self)`.
+
+```swift
+import SwiftROS2Dynamic
+
+let message = try DynamicMessage(type: type, data: payload)  // the serialized message with its header
+message.value(ofField: "mode")?.number
+if case .array(let points)? = message.value(ofField: "points") { points.count }
+
+let request = try DynamicServiceType(description).request.encode(["mode": 2, "allow": true])
+```
+
+`DynamicMessage` checks the whole message once and then reads only the fields that are asked for.
+`encode(_:)` gives a field that is left out the default value of its definition, and throws for a
+value that does not fit. A type also has its constants and the comments above them, from the
+definition's text. A description comes from the network, so a type that contains itself or is
+larger than `DynamicTypeLimits` cannot be made. `wstring` fields are not read.
 
 ## Upstream IDL and regeneration
 

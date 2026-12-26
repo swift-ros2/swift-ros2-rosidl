@@ -6,6 +6,7 @@ import Foundation
 import RclInterfaces
 import SwiftROS2CDR
 import SwiftROS2Messages
+import TypeDescriptionInterfaces
 import UniqueIdentifierMsgs
 
 /// One CDR oracle sample: the ROS name, the distributions whose IDL has the type, the
@@ -234,6 +235,46 @@ enum OracleSamples {
             distributions: ["humble", "jazzy", "kilted", "lyrical"],
             encode: { try oracleEncode(SetParametersResponse.oracleSample(), $0) },
             reencode: { try oracleReencode(SetParametersResponse.self, $0, $1) }),
+        OracleType(
+            rosName: "type_description_interfaces/msg/Field",
+            distributions: ["jazzy", "kilted", "lyrical"],
+            encode: { try oracleEncode(Field.oracleSample(), $0) },
+            reencode: { try oracleReencode(Field.self, $0, $1) }),
+        OracleType(
+            rosName: "type_description_interfaces/msg/FieldType",
+            distributions: ["jazzy", "kilted", "lyrical"],
+            encode: { try oracleEncode(FieldType.oracleSample(), $0) },
+            reencode: { try oracleReencode(FieldType.self, $0, $1) }),
+        OracleType(
+            rosName: "type_description_interfaces/msg/IndividualTypeDescription",
+            distributions: ["jazzy", "kilted", "lyrical"],
+            encode: { try oracleEncode(IndividualTypeDescription.oracleSample(), $0) },
+            reencode: { try oracleReencode(IndividualTypeDescription.self, $0, $1) }),
+        OracleType(
+            rosName: "type_description_interfaces/msg/KeyValue",
+            distributions: ["jazzy", "kilted", "lyrical"],
+            encode: { try oracleEncode(KeyValue.oracleSample(), $0) },
+            reencode: { try oracleReencode(KeyValue.self, $0, $1) }),
+        OracleType(
+            rosName: "type_description_interfaces/msg/TypeDescription",
+            distributions: ["jazzy", "kilted", "lyrical"],
+            encode: { try oracleEncode(TypeDescription.oracleSample(), $0) },
+            reencode: { try oracleReencode(TypeDescription.self, $0, $1) }),
+        OracleType(
+            rosName: "type_description_interfaces/msg/TypeSource",
+            distributions: ["jazzy", "kilted", "lyrical"],
+            encode: { try oracleEncode(TypeSource.oracleSample(), $0) },
+            reencode: { try oracleReencode(TypeSource.self, $0, $1) }),
+        OracleType(
+            rosName: "type_description_interfaces/srv/GetTypeDescription_Request",
+            distributions: ["jazzy", "kilted", "lyrical"],
+            encode: { try oracleEncode(GetTypeDescriptionRequest.oracleSample(), $0) },
+            reencode: { try oracleReencode(GetTypeDescriptionRequest.self, $0, $1) }),
+        OracleType(
+            rosName: "type_description_interfaces/srv/GetTypeDescription_Response",
+            distributions: ["jazzy", "kilted", "lyrical"],
+            encode: { try oracleEncode(GetTypeDescriptionResponse.oracleSample(), $0) },
+            reencode: { try oracleReencode(GetTypeDescriptionResponse.self, $0, $1) }),
         OracleType(
             rosName: "unique_identifier_msgs/msg/UUID",
             distributions: ["humble", "jazzy", "kilted", "lyrical"],

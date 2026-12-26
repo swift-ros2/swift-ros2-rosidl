@@ -6,6 +6,9 @@
 public enum OracleSampleEmitter {
     static let sampleString = "swift-ros2"
 
+    /// The longest line that `.swift-format` allows in the repositories that lint their samples.
+    private static let maxLineLength = 120
+
     /// A Swift expression for a sample value of `type`.
     public static func sampleExpression(_ type: FieldType, nestedNameOverrides: [String: String]) -> String {
         switch type {
@@ -32,11 +35,13 @@ public enum OracleSampleEmitter {
             let item = sampleExpression(element, nestedNameOverrides: nestedNameOverrides)
             return "Array(repeating: \(item), count: \(length))"
         case .sequence(let element, let upper):
-            let count = min(2, upper ?? 2)
             let item = sampleExpression(element, nestedNameOverrides: nestedNameOverrides)
-            return "[" + Array(repeating: item, count: count).joined(separator: ", ") + "]"
+            return "[" + Array(repeating: item, count: sampleCount(upper)).joined(separator: ", ") + "]"
         }
     }
+
+    /// The elements of a sample sequence with the bound `upper`.
+    private static func sampleCount(_ upper: Int?) -> Int { min(2, upper ?? 2) }
 
     /// `extension <structName> { static func oracleSample() -> <structName> }` for `ir`.
     public static func emitExtension(
@@ -52,8 +57,17 @@ public enum OracleSampleEmitter {
         }
         out += "        var value = \(structName)()\n"
         for field in ir.fields {
-            out += "        value.\(field.swiftName) = "
-            out += "\(sampleExpression(field.type, nestedNameOverrides: nestedNameOverrides))\n"
+            let assignment = "        value.\(field.swiftName) = "
+            let sample = sampleExpression(field.type, nestedNameOverrides: nestedNameOverrides)
+            if case .sequence(let element, let upper) = field.type, assignment.count + sample.count > maxLineLength {
+                // One element per line, as swift-format breaks a literal that does not fit.
+                let item = sampleExpression(element, nestedNameOverrides: nestedNameOverrides)
+                out += assignment + "[\n"
+                for _ in 0..<sampleCount(upper) { out += "            \(item),\n" }
+                out += "        ]\n"
+            } else {
+                out += assignment + sample + "\n"
+            }
         }
         out += "        return value\n"
         out += "    }\n"

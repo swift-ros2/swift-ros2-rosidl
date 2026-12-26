@@ -10,7 +10,10 @@ DISTROS=${1:-"humble jazzy kilted lyrical"}
 for distro in $DISTROS; do
   src=$distro
   [ "$distro" = rolling ] && src=lyrical
-  for pkg in builtin_interfaces action_msgs rcl_interfaces; do
+  packages="builtin_interfaces action_msgs rcl_interfaces"
+  # Nodes describe their types from Iron on: Humble has no type_description_interfaces.
+  [ "$distro" = humble ] || packages="$packages type_description_interfaces"
+  for pkg in $packages; do
     printf -- '--input\n%s=.idl/rcl_interfaces-%s/%s@%s\n' "$pkg" "$src" "$pkg" "$distro"
   done
   printf -- '--input\nunique_identifier_msgs=.idl/unique_identifier_msgs-%s@%s\n' "$src" "$distro"

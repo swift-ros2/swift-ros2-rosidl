@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `SwiftROS2Dynamic`, a module that reads and writes messages of types that are known only at run
+  time. `DynamicMessageType` and `DynamicServiceType` are made from a node's description of its
+  types, from the text of `.msg` and `.srv` files or from a generated type. `DynamicMessage` reads a
+  serialized message along one, and `DynamicMessageType.encode(_:)` writes one.
+- `TypeDescriptionInterfaces`, the generated `type_description_interfaces` package of Jazzy and
+  later: `TypeDescription`, `TypeSource` and the `GetTypeDescriptionSrv` that every node answers.
+
+### Fixed
+
+- `Scripts/cdr-oracle.py` finds the padding of a message with a bounded string (`string<=N`). It
+  failed on the name that rclpy gives such a field (`string<22>`).
+- `--emit-oracle-samples` writes a sequence that does not fit in 120 columns with one element per
+  line, as `swift format lint` wants it.
+
 ## 1.4.0
 
 `CDRDecoder` reads a string of more than 64 KiB, so a message that carries one arrives: a robot's

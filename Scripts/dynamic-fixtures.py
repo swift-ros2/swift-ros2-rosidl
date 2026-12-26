@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Writes Tests/SwiftROS2DynamicTests/Resources/described-types.json from a running ROS 2.
+
+Usage: dynamic-fixtures.py <output file>
+
+For each type of TYPES the file holds what a node says of it in answer to
+`~/get_type_description` (the serialized response, so with its real numbers and texts), and
+messages with pseudo-random values that rclpy serialized, beside those values. It needs rclpy of
+Jazzy or later with test_msgs and sensor_msgs. rclpy leaves alignment padding uninitialized;
+the padding is written as zeros here, as the Swift encoder writes it.
+"""
+import base64
+import importlib.util
+import json
+import random
+import re
+import sys
+from pathlib import Path
+
+import rclpy
+from ament_index_python.packages import get_package_share_directory
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.node import Node
+from rclpy.serialization import serialize_message
+from rosidl_runtime_py.utilities import get_interface
+from type_description_interfaces.srv import GetTypeDescription
+
+TYPES = [
+    "test_msgs/msg/Arrays",
+    "test_msgs/msg/BasicTypes",
+    "test_msgs/msg/BoundedSequences",
+    "test_msgs/msg/Constants",
+    "test_msgs/msg/Defaults",
+    "test_msgs/msg/Empty",
+    "test_msgs/msg/MultiNested",
+    "test_msgs/msg/Nested",
+    "test_msgs/msg/Strings",
+    "test_msgs/msg/UnboundedSequences",
+    "test_msgs/msg/WStrings",
+    "test_msgs/srv/BasicTypes",
+    "test_msgs/srv/Empty",
+    "sensor_msgs/msg/BatteryState",
+]
+TEXTS = ["", "a", "map", "Größe", "日本語", "two words", 'say "yes"']
+INTEGERS = {
+    "octet": (0, 255), "char": (0, 255), "uint8": (0, 255), "int8": (-128, 127),
+    "uint16": (0, 2**16 - 1), "int16": (-(2**15), 2**15 - 1),
+    "uint32": (0, 2**32 - 1), "int32": (-(2**31), 2**31 - 1),
+    "uint64": (0, 2**64 - 1), "int64": (-(2**63), 2**63 - 1),
+}
+
+oracle_file = Path(__file__).with_name("cdr-oracle.py")
+spec = importlib.util.spec_from_file_location("cdr_oracle", oracle_file)
+oracle = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(oracle)
+
+
+def scalar(rng, field_type):
+    """A value of a primitive type, and how JSON has it."""
+    if field_type == "boolean":
+        value = rng.random() < 0.5
+        return value, value
+    if field_type in INTEGERS:
+        low, high = INTEGERS[field_type]
+        value = rng.choice([low, high, rng.randint(low, high)])
+        return (bytes([value]) if field_type == "octet" else value), value
+    if field_type in ("float", "double"):
+        value = rng.randint(-4096, 4096) / 64
+        return value, value
+    if field_type.startswith("string"):
+        value = rng.choice(TEXTS)
+        return value, value
+    message = get_interface(field_type.replace("/", "/msg/", 1) if field_type.count("/") == 1 else field_type)()
+    return message, fill(rng, message)
+
+
+def fill(rng, message):
+    """Gives every field of `message` a value and returns the values as JSON has them."""
+    values = {}
+    for name, field_type in message.get_fields_and_field_types().items():
+        sequence = re.fullmatch(r"sequence<(.+?)(?:,\s*(\d+))?>", field_type)
+        array = re.fullmatch(r"(.+)\[(\d+)\]", field_type)
+        if sequence or array:
+            element = (sequence or array).group(1)
+            count = int(array.group(2)) if array else rng.randint(0, int(sequence.group(2) or 4))
+            items = [scalar(rng, element) for _ in range(count)]
+            setattr(message, name, [item[0] for item in items])
+            values[name] = [item[1] for item in items]
+        else:
+            value, values[name] = scalar(rng, field_type)
+            setattr(message, name, value)
+    return values
+
+
+def serialized(message):
+    data = bytearray(serialize_message(message))
+    for offset in oracle.padding_offsets(message):
+        data[offset] = 0
+    return base64.b64encode(bytes(data)).decode()
+
+
+def samples(name, seed):
+    interface = get_interface(name)
+    parts = {"": interface}
+    if "/srv/" in name:
+        parts = {"_Request": interface.Request, "_Response": interface.Response}
+    result = []
+    for suffix, part in parts.items():
+        for index in range(2):
+            message = part()
+            values = fill(random.Random(f"{name}{suffix}{index}{seed}"), message)
+            result.append({"type": name + suffix, "values": values, "data": serialized(message)})
+        result.append({"type": name + suffix, "values": None, "data": serialized(part())})
+    return result
+
+
+def main(output):
+    rclpy.init()
+    node, asker = Node("described"), Node("asker")
+    client = asker.create_client(GetTypeDescription, "/described/get_type_description")
+    executor = SingleThreadedExecutor()
+    executor.add_node(node)
+    executor.add_node(asker)
+    assert client.wait_for_service(timeout_sec=20)
+    entries = []
+    for index, name in enumerate(TYPES):
+        interface = get_interface(name)
+        # A node describes the types of its own topics and services.
+        if "/srv/" in name:
+            node.create_service(interface, f"service{index}", lambda request, response: response)
+        else:
+            node.create_publisher(interface, f"topic{index}", 1)
+        request = GetTypeDescription.Request(type_name=name, type_hash=type_hash(name))
+        future = client.call_async(request)
+        executor.spin_until_future_complete(future, timeout_sec=10)
+        answer = future.result()
+        assert answer.successful, f"{name}: {answer.failure_reason}"
+        entry = {"type": name, "answer": base64.b64encode(serialize_message(answer)).decode()}
+        entry["messages"] = [] if name.endswith("WStrings") else samples(name, 0)
+        entries.append(entry)
+    # One type per line, so that a difference names it.
+    lines = [json.dumps(entry, ensure_ascii=False, separators=(",", ":")) for entry in entries]
+    Path(output).write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8")
+
+
+def type_hash(name):
+    package, kind, base = name.split("/")
+    table = json.loads((Path(get_package_share_directory(package)) / kind / f"{base}.json").read_text())
+    return next(entry["hash_string"] for entry in table["type_hashes"] if entry["type_name"] == name)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

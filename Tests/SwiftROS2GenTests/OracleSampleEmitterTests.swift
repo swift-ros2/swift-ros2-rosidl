@@ -58,6 +58,31 @@ struct OracleSampleEmitterTests {
         #expect(out.contains("value.nanosec = 70000"))
     }
 
+    @Test("a sequence whose sample does not fit a line has one element per line")
+    func longSequence() {
+        let ir = MessageIR(
+            package: "type_description_interfaces", typeName: "TypeDescription",
+            fields: [
+                FieldIR(
+                    ros2Name: "referenced_type_descriptions", swiftName: "referencedTypeDescriptions",
+                    type: .sequence(
+                        element: .nested(package: "type_description_interfaces", typeName: "IndividualTypeDescription"),
+                        upperBound: nil),
+                    availability: .all)
+            ],
+            perDistroHashes: ["jazzy": "RIHS01_x"])
+        let out = OracleSampleEmitter.emitExtension(ir, structName: "TypeDescription", nestedNameOverrides: [:])
+        #expect(
+            out.contains(
+                """
+                        value.referencedTypeDescriptions = [
+                            IndividualTypeDescription.oracleSample(),
+                            IndividualTypeDescription.oracleSample(),
+                        ]
+
+                """))
+    }
+
     @Test("pipeline writes one file per package plus the registry")
     func pipelineFiles() throws {
         let dir = try #require(

@@ -9,3 +9,5 @@ builder:
         - UniqueIdentifierMsgs
         - ActionMsgs
         - RclInterfaces
+        - TypeDescriptionInterfaces
+        - SwiftROS2Dynamic
