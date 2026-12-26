@@ -138,7 +138,9 @@ def main(output):
         entry = {"type": name, "answer": base64.b64encode(serialize_message(answer)).decode()}
         entry["messages"] = [] if name.endswith("WStrings") else samples(name, 0)
         entries.append(entry)
-    Path(output).write_text(json.dumps(entries, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+    # One type per line, so that a difference names it.
+    lines = [json.dumps(entry, ensure_ascii=False, separators=(",", ":")) for entry in entries]
+    Path(output).write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8")
 
 
 def type_hash(name):
