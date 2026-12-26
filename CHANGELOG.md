@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.5.0
+
+`SwiftROS2Dynamic` reads and writes messages of types that are known only at run time, so a tool
+can show a topic of any package without a generated type for it. `TypeDescriptionInterfaces` is the
+service with which a node of Jazzy and later describes its types. The wire bytes, the type hashes
+and the generated code of existing types do not change.
 
 ### Added
 
