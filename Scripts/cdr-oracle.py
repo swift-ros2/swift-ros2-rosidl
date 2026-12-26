@@ -110,7 +110,7 @@ class Layout:
             self.items((sequence or bounded).group(1), value)
         elif array:
             self.items(array.group(1), value)
-        elif re.fullmatch(r"string(<=\d+)?", field_type):
+        elif re.fullmatch(r"string(<\d+>)?", field_type):
             self.string(value)
         elif field_type in PRIMITIVE_SIZES:
             self.primitives(PRIMITIVE_SIZES[field_type], 1)
