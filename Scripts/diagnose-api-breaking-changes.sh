@@ -27,7 +27,9 @@ set +e
 swift package diagnose-api-breaking-changes "$BASELINE" \
     --products SwiftROS2CDR --products SwiftROS2Messages \
     --products BuiltinInterfaces --products UniqueIdentifierMsgs \
-    --products ActionMsgs --products RclInterfaces --products SwiftROS2Gen \
+    --products ActionMsgs --products RclInterfaces \
+    --products TypeDescriptionInterfaces --products SwiftROS2Dynamic \
+    --products SwiftROS2Gen \
     2>&1 | tee "$OUTPUT_FILE"
 EXIT=${PIPESTATUS[0]}
 set -e
