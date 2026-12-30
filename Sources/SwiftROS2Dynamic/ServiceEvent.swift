@@ -22,20 +22,17 @@ extension DynamicServiceType {
     /// Its fields are `info`, a `service_msgs/msg/ServiceEventInfo`, and `request` and `response`,
     /// sequences that hold the message or nothing.
     public var event: DynamicMessageType {
-        let types = [Self.eventInfo, request, response]
-        return DynamicMessageType(
-            name: name + ServiceEvent.suffix,
+        DynamicMessageType(
+            derived: name + Self.eventSuffix,
             fields: [
-                DynamicField(name: "info", type: .message(Self.eventInfo), defaultValue: nil),
-                DynamicField(name: "request", type: .sequence(.message(request), maxLength: 1), defaultValue: nil),
-                DynamicField(name: "response", type: .sequence(.message(response), maxLength: 1), defaultValue: nil),
-            ],
-            constants: [], constantGroups: [],
-            // The two counts are all that an event without a request and a response has after `info`.
-            minimumSize: Self.eventInfo.minimumSize + 8,
-            expandedFieldCount: types.reduce(types.count) { $0 + $1.expandedFieldCount },
-            depth: 1 + (types.map(\.depth).max() ?? 0))
+                ("info", .message(Self.eventInfo)),
+                ("request", .sequence(.message(request), maxLength: 1)),
+                ("response", .sequence(.message(response), maxLength: 1)),
+            ])
     }
+
+    /// What rosidl appends to a service's name for the type of its events.
+    static let eventSuffix = "_Event"
 
     // A generated type without a field that this module does not read.
     // swift-format-ignore: NeverUseForceTry
@@ -65,20 +62,16 @@ extension DynamicServiceType {
     }
 }
 
-/// The names of an event's type.
-enum ServiceEvent {
-    /// What rosidl appends to a service's name for the type of its events.
-    static let suffix = "_Event"
-
-    /// The event of the service `name`, whose request and response are entries of their own.
-    static func entry(of name: String) -> DynamicTypeTable.Entry {
-        func field(_ field: String, _ type: DynamicTypeTable.FieldType) -> DynamicTypeTable.Field {
-            DynamicTypeTable.Field(name: field, type: type, defaultValue: nil)
-        }
-        return DynamicTypeTable.Entry(fields: [
-            field("info", .message(ServiceEventInfo.rosTypeName)),
-            field("request", .sequence(.message(name + "_Request"), maxLength: 1)),
-            field("response", .sequence(.message(name + "_Response"), maxLength: 1)),
-        ])
+extension DynamicMessageType {
+    /// A type that rosidl adds to those of an interface file: `fields` of types that were made,
+    /// and so checked, before.
+    init(derived name: String, fields: [(name: String, type: DynamicFieldType)]) {
+        let nested = fields.compactMap(\.type.messageType)
+        self.init(
+            name: name, fields: fields.map { DynamicField(name: $0.name, type: $0.type, defaultValue: nil) },
+            constants: [], constantGroups: [],
+            minimumSize: max(1, fields.reduce(0) { $0 + $1.type.minimumSize }),
+            expandedFieldCount: nested.reduce(fields.count) { $0 + $1.expandedFieldCount },
+            depth: 1 + (nested.map(\.depth).max() ?? 0))
     }
 }

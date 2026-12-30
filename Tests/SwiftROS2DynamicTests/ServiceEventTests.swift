@@ -23,22 +23,24 @@ final class ServiceEventTests: XCTestCase {
                 "service_msgs/ServiceEventInfo info", "std_srvs/SetBool_Request[<=1] request",
                 "std_srvs/SetBool_Response[<=1] response",
             ])
-        // By its own name too, and with the limits' numbers the same.
+        // By its own name too.
         XCTAssertEqual(try DynamicMessageType(named: "std_srvs/srv/SetBool_Event", definitions: setBool), event)
         XCTAssertThrowsError(try DynamicMessageType(named: "std_srvs/srv/Trigger_Event", definitions: setBool)) {
-            XCTAssertEqual($0 as? DynamicTypeError, .missingType("std_srvs/srv/Trigger_Event", referrer: nil))
+            XCTAssertEqual($0 as? DynamicTypeError, .missingType("std_srvs/srv/Trigger_Request", referrer: "std_srvs/srv/Trigger"))
         }
     }
 
-    /// `ServiceEventInfo` brings its own `Time`. A service that uses `Time` still has to define it.
-    func testOnlyAnEventBringsDefinitionsAlong() throws {
+    /// `ServiceEventInfo` needs no definition, nor does the `Time` in it. A service that has a `Time`
+    /// of its own does, also for its event.
+    func testAnEventNeedsWhatItsServiceNeeds() throws {
         let definitions = ["a_msgs/srv/Wait": "builtin_interfaces/Time until\n---\n"]
-        XCTAssertThrowsError(try DynamicServiceType(named: "a_msgs/srv/Wait", definitions: definitions)) {
-            XCTAssertEqual(
-                $0 as? DynamicTypeError,
-                .missingType("builtin_interfaces/msg/Time", referrer: "a_msgs/srv/Wait_Request"))
+        for name in ["a_msgs/srv/Wait_Request", "a_msgs/srv/Wait_Event"] {
+            XCTAssertThrowsError(try DynamicMessageType(named: name, definitions: definitions)) {
+                XCTAssertEqual(
+                    $0 as? DynamicTypeError,
+                    .missingType("builtin_interfaces/msg/Time", referrer: "a_msgs/srv/Wait_Request"))
+            }
         }
-        XCTAssertNoThrow(try DynamicMessageType(named: "a_msgs/srv/Wait_Event", definitions: definitions))
     }
 
     /// The bytes of an event with every number and every alignment.
