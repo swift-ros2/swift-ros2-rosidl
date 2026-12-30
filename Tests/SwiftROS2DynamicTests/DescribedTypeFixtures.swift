@@ -17,6 +17,8 @@ struct DescribedType: Decodable {
     let type: String
     /// The serialized response of `~/get_type_description`.
     let answer: Data
+    /// What rosbag2 records as the definition, or nil where it records none.
+    let definition: String?
     let messages: [Message]
 
     static let all: [DescribedType] = {

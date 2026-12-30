@@ -14,6 +14,9 @@
   node's description, from the text of a `.action` file or from a generated action, and every
   part has its name in `DynamicMessageType(named:definitions:)` and
   `DynamicServiceType(named:definitions:)` too (`nav2_msgs/action/Wait_FeedbackMessage`).
+- `DynamicMessageType(named:messageDefinition:)`, from the text that a recording has for a type:
+  the `ros2msg` schema of an MCAP channel, as rosbag2 writes it for a topic, for the events of a
+  service and for the topics of an action.
 - `DynamicMessageType.messageDefinition`, the definition with its dependencies in the `ros2msg`
   form that MCAP records.
 - `ServiceMsgs`, the generated `service_msgs` package of Jazzy and later: `ServiceEventInfo`.
