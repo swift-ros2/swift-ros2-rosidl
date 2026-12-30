@@ -4,6 +4,7 @@ import ActionMsgs
 import BuiltinInterfaces
 import Foundation
 import RclInterfaces
+import ServiceMsgs
 import SwiftROS2CDR
 import SwiftROS2Messages
 import TypeDescriptionInterfaces
@@ -235,6 +236,11 @@ enum OracleSamples {
             distributions: ["humble", "jazzy", "kilted", "lyrical"],
             encode: { try oracleEncode(SetParametersResponse.oracleSample(), $0) },
             reencode: { try oracleReencode(SetParametersResponse.self, $0, $1) }),
+        OracleType(
+            rosName: "service_msgs/msg/ServiceEventInfo",
+            distributions: ["jazzy", "kilted", "lyrical"],
+            encode: { try oracleEncode(ServiceEventInfo.oracleSample(), $0) },
+            reencode: { try oracleReencode(ServiceEventInfo.self, $0, $1) }),
         OracleType(
             rosName: "type_description_interfaces/msg/Field",
             distributions: ["jazzy", "kilted", "lyrical"],

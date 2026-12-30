@@ -17,7 +17,7 @@ final class DescribedTypeTests: XCTestCase {
                 count += 1
             }
         }
-        XCTAssertEqual(count, 45)
+        XCTAssertEqual(count, 63)
     }
 
     func testWritesTheBytesRclpyWrites() throws {

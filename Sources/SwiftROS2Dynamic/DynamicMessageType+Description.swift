@@ -31,7 +31,7 @@ extension DynamicServiceType {
         var table = try DynamicTypeTable(description, sources: sources)
         let name = description.typeDescription.typeName
         // rosidl describes a service as a type of three messages. The third, the event, is not
-        // read: nobody calls it, and it may use types the reader does not know.
+        // read: ``event`` makes it from the other two.
         func part(_ field: String) throws -> DynamicMessageType {
             guard let part = table.entries[name]?.fields.first(where: { $0.name == field }),
                 case .message(let type) = part.type

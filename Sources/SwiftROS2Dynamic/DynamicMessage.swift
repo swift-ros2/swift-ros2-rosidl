@@ -251,6 +251,57 @@ struct DynamicReader {
         }
     }
 
+    /// Writes the message of `type` in `data`, which has an encapsulation header, to `encoder`.
+    /// Its bytes are checked as reading them would, and aligned for the place they go to.
+    static func copy(_ type: DynamicMessageType, from data: Data, to encoder: CDREncoder) throws {
+        _ = try CDRDecoder(data: data)
+        try data.withUnsafeBytes { bytes in
+            var reader = DynamicReader(bytes: bytes, offset: headerSize)
+            try reader.copy(.message(type), to: encoder)
+        }
+    }
+
+    private mutating func copy(_ type: DynamicFieldType, to encoder: CDREncoder) throws {
+        switch type {
+        case .string(let maxLength):
+            let text = try string(maxLength: maxLength)
+            encoder.writeUInt32(UInt32(text.count + 1))
+            encoder.writeRawBytes(Data(text))
+            encoder.writeUInt8(0)
+        case .message(let message):
+            if message.fields.isEmpty {
+                try advance(1)
+                encoder.writeUInt8(0)
+            }
+            for field in message.fields { try copy(field.type, to: encoder) }
+        case .array(let element, let length): try copy(element, count: length, to: encoder)
+        case .sequence(let element, let maxLength):
+            let count = try sequenceCount(element, maxLength: maxLength)
+            encoder.writeUInt32(UInt32(count))
+            try copy(element, count: count, to: encoder)
+        default:
+            switch type.scalarSize {
+            case 2: encoder.writeUInt16(try load(UInt16.self))
+            case 4: encoder.writeUInt32(try load(UInt32.self))
+            case 8: encoder.writeUInt64(try load(UInt64.self))
+            default: encoder.writeUInt8(try load(UInt8.self))
+            }
+        }
+    }
+
+    private mutating func copy(_ element: DynamicFieldType, count: Int, to encoder: CDREncoder) throws {
+        guard count > 0 else { return }
+        try copy(element, to: encoder)
+        if let size = element.scalarSize {
+            // The first number aligned both sides: the others follow without a gap.
+            let start = offset
+            try advance((count - 1) * size)
+            encoder.writeRawBytes(Data(bytes[start..<offset]))
+        } else {
+            for _ in 1..<count { try copy(element, to: encoder) }
+        }
+    }
+
     /// The value of `type` that starts at `offset` in `data`.
     static func value(_ type: DynamicFieldType, in data: Data, at offset: Int) throws -> DynamicValue {
         if case .message(let message) = type {

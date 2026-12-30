@@ -172,7 +172,8 @@ public struct DynamicConstantGroup: Sendable, Equatable {
     public let constants: Range<Int>
 }
 
-/// A service type that is known only while the program runs: its request and its response.
+/// A service type that is known only while the program runs: its request and its response, and the
+/// ``event`` made from them.
 public struct DynamicServiceType: Sendable, Equatable {
     /// The ROS type name, such as `std_srvs/srv/SetBool`.
     public let name: String

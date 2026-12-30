@@ -2,6 +2,7 @@
 // Types from the text of .msg and .srv files, read with the generator's parser.
 
 import Foundation
+import ServiceMsgs
 import SwiftROS2Gen
 import SwiftROS2Messages
 
@@ -10,8 +11,9 @@ extension DynamicMessageType {
     ///
     /// `definitions` holds the contents of the `.msg` or `.srv` file of each type by its ROS
     /// name (`geometry_msgs/msg/Pose`, `std_srvs/srv/SetBool`), with every type that `name`
-    /// refers to. A request or a response is named as rosidl names it,
-    /// `std_srvs/srv/SetBool_Request`, and is read from its service's text.
+    /// refers to. A request, a response or an event is named as rosidl names it,
+    /// `std_srvs/srv/SetBool_Request`, and is read from its service's text. An event needs no
+    /// definition of `service_msgs/msg/ServiceEventInfo`.
     public init(named name: String, definitions: [String: String]) throws {
         var table = DynamicTypeTable()
         try table.add(definitionsFor: [name], in: definitions)
@@ -49,6 +51,9 @@ extension DynamicTypeTable {
                 }
             }
         }
+        if names.contains(where: { $0.hasSuffix(ServiceEvent.suffix) }) {
+            try add(ServiceEventInfo.self, distro: .jazzy)
+        }
     }
 }
 
@@ -72,17 +77,18 @@ enum DefinitionText {
         return (parts[0], parts[1], parts[2])
     }
 
-    /// The type whose file defines `name`: the service of a request or a response, else `name`.
+    /// The type whose file defines `name`: the service of a request, a response or an event, else
+    /// `name`.
     static func fileType(of name: String) -> String {
         guard split(name)?.kind == "srv" else { return name }
-        for suffix in ["_Request", "_Response"] where name.hasSuffix(suffix) {
+        for suffix in ["_Request", "_Response", ServiceEvent.suffix] where name.hasSuffix(suffix) {
             return String(name.dropLast(suffix.count))
         }
         return name
     }
 
-    /// The types that `text`, the file of `name`, defines: the message, or a service's request
-    /// and response.
+    /// The types that `text`, the file of `name`, defines: the message, or a service's request,
+    /// response and event.
     static func parts(of name: String, text: String) throws -> [(String, DynamicTypeTable.Entry)] {
         guard let (package, kind, type) = split(name) else {
             throw DynamicTypeError.invalidDefinition(type: name, reason: "not a name of the form package/msg/Type")
@@ -100,6 +106,7 @@ enum DefinitionText {
                 return [
                     (name + "_Request", entry(file.request, lines: lines)),
                     (name + "_Response", entry(file.response, lines: lines)),
+                    (name + ServiceEvent.suffix, ServiceEvent.entry(of: name)),
                 ]
             default:
                 throw DynamicTypeError.invalidDefinition(type: name, reason: "'\(kind)' files are not read")

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `DynamicServiceType.event`, the type of a service's events (`std_srvs/srv/SetBool_Event`), and
+  `encodeEvent(_:request:response:)`, which writes one around a serialized request or response.
+  `DynamicMessageType(named:definitions:)` takes the name of an event too and reads it from the
+  text of its service.
+- `DynamicServiceType(describing:distro:)`, from a generated service.
+- `DynamicMessageType.messageDefinition`, the definition with its dependencies in the `ros2msg`
+  form that MCAP records.
+- `ServiceMsgs`, the generated `service_msgs` package of Jazzy and later: `ServiceEventInfo`.
+
 ## 1.5.0
 
 `SwiftROS2Dynamic` reads and writes messages of types that are known only at run time, so a tool

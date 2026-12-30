@@ -117,6 +117,7 @@ jobs:
             --target ActionMsgs \
             --target RclInterfaces \
             --target TypeDescriptionInterfaces \
+            --target ServiceMsgs \
             --target SwiftROS2Dynamic
       - name: Check DocC coverage
         run: bash Scripts/check-docc-coverage.sh
