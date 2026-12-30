@@ -211,7 +211,8 @@ public enum DynamicTypeError: Error, Equatable, Sendable {
     case tooLarge(String)
     /// A field of a type this module does not read: a `wstring`, or a type id that is not known.
     case unsupportedField(type: String, field: String)
-    /// The text of `type` cannot be read as a definition; `reason` names the line.
+    /// The text of `type` cannot be read as a definition, where `reason` names the line, or
+    /// `type` is not an action.
     case invalidDefinition(type: String, reason: String)
     /// `type` is not a service: it has no request and response.
     case notAService(String)

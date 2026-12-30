@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 import rclpy
+import rclpy.action
 from ament_index_python.packages import get_package_share_directory
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
@@ -40,6 +41,8 @@ TYPES = [
     "test_msgs/srv/BasicTypes",
     "test_msgs/srv/Empty",
     "sensor_msgs/msg/BatteryState",
+    "test_msgs/action/Fibonacci",
+    "test_msgs/action/NestedMessage",
 ]
 TEXTS = ["", "a", "map", "Größe", "日本語", "two words", 'say "yes"']
 INTEGERS = {
@@ -74,13 +77,36 @@ def scalar(rng, field_type):
     return message, fill(rng, message)
 
 
+def message_parts(name):
+    """The message classes of a type by what rosidl appends to its name: those of a service or an
+    action, or the message itself."""
+    interface = get_interface(name)
+
+    def service(suffix, interface):
+        return {f"{suffix}_{part}": getattr(interface, part) for part in ("Request", "Response", "Event")}
+
+    if "/srv/" in name:
+        return service("", interface)
+    if "/action/" in name:
+        return {
+            "_Goal": interface.Goal, "_Result": interface.Result, "_Feedback": interface.Feedback,
+            **service("_SendGoal", interface.Impl.SendGoalService),
+            **service("_GetResult", interface.Impl.GetResultService),
+            "_FeedbackMessage": interface.Impl.FeedbackMessage,
+        }
+    return {"": interface}
+
+
+# By the name a field has for its type, without `srv` or `action`.
+PART_CLASSES = {
+    re.sub("/(srv|action)/", "/", name) + suffix: part
+    for name in TYPES if "/msg/" not in name for suffix, part in message_parts(name).items()
+}
+
+
 def message_class(field_type):
-    """The class of `geometry_msgs/Pose`, or of the request or response in a service's event."""
-    package, name = field_type.split("/")
-    for part in ("Request", "Response"):
-        if name.endswith(f"_{part}"):
-            return getattr(get_interface(f"{package}/srv/{name.removesuffix(f'_{part}')}"), part)
-    return get_interface(f"{package}/msg/{name}")
+    """The class of `geometry_msgs/Pose`, or of a part of a service or an action."""
+    return PART_CLASSES.get(field_type) or get_interface(field_type.replace("/", "/msg/"))
 
 
 def fill(rng, message):
@@ -109,14 +135,10 @@ def serialized(message):
 
 
 def samples(name, seed):
-    interface = get_interface(name)
-    parts = {"": interface}
-    if "/srv/" in name:
-        parts = {"_Request": interface.Request, "_Response": interface.Response, "_Event": interface.Event}
     result = []
-    for suffix, part in parts.items():
+    for suffix, part in message_parts(name).items():
         # An event has a request and a response at random: enough of them for every case.
-        for index in range(8 if suffix == "_Event" else 2):
+        for index in range(8 if suffix.endswith("_Event") else 2):
             message = part()
             values = fill(random.Random(f"{name}{suffix}{index}{seed}"), message)
             result.append({"type": name + suffix, "values": values, "data": serialized(message)})
@@ -132,11 +154,13 @@ def main(output):
     executor.add_node(node)
     executor.add_node(asker)
     assert client.wait_for_service(timeout_sec=20)
-    entries = []
+    entries, actions = [], []
     for index, name in enumerate(TYPES):
         interface = get_interface(name)
-        # A node describes the types of its own topics and services.
-        if "/srv/" in name:
+        # A node describes the types of its own topics, services and actions.
+        if "/action/" in name:
+            actions.append(rclpy.action.ActionServer(node, interface, f"action{index}", lambda goal: None))
+        elif "/srv/" in name:
             node.create_service(interface, f"service{index}", lambda request, response: response)
         else:
             node.create_publisher(interface, f"topic{index}", 1)

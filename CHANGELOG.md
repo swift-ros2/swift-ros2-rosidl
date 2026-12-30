@@ -9,6 +9,11 @@
   `DynamicMessageType(named:definitions:)` takes the name of an event too and reads it from the
   text of its service.
 - `DynamicServiceType(describing:distro:)`, from a generated service.
+- `DynamicActionType`, an action's goal, result and feedback, with what rosidl makes of them: the
+  services `sendGoal` and `getResult`, with their events, and `feedbackMessage`. It is made from a
+  node's description, from the text of a `.action` file or from a generated action, and every
+  part has its name in `DynamicMessageType(named:definitions:)` and
+  `DynamicServiceType(named:definitions:)` too (`nav2_msgs/action/Wait_FeedbackMessage`).
 - `DynamicMessageType.messageDefinition`, the definition with its dependencies in the `ros2msg`
   form that MCAP records.
 - `ServiceMsgs`, the generated `service_msgs` package of Jazzy and later: `ServiceEventInfo`.

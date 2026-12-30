@@ -38,14 +38,32 @@ struct DescribedType: Decodable {
         try GetTypeDescriptionResponse(from: CDRDecoder(data: answer))
     }
 
-    /// The described type of `message`: itself, or the request, response or event of a service.
+    /// The described type of the message `name`: the type itself, or a part of a service or an action.
     func messageType(_ name: String) throws -> DynamicMessageType {
+        let types = try messageTypes()
+        return try XCTUnwrap(types.first { $0.name == name || $0.name == type }, name)
+    }
+
+    /// The services: the type itself, or the two of an action.
+    func services() throws -> [DynamicServiceType] {
         let response = try response()
-        guard type.contains("/srv/") else {
-            return try DynamicMessageType(response.typeDescription, sources: response.typeSources)
+        if type.contains("/action/") {
+            let action = try DynamicActionType(response.typeDescription, sources: response.typeSources)
+            return [action.sendGoal, action.getResult]
         }
-        let service = try DynamicServiceType(response.typeDescription, sources: response.typeSources)
-        return [service.request, service.response].first { $0.name == name } ?? service.event
+        guard type.contains("/srv/") else { return [] }
+        return [try DynamicServiceType(response.typeDescription, sources: response.typeSources)]
+    }
+
+    private func messageTypes() throws -> [DynamicMessageType] {
+        let parts = try services().flatMap { [$0.request, $0.response, $0.event] }
+        let response = try response()
+        if type.contains("/action/") {
+            let action = try DynamicActionType(response.typeDescription, sources: response.typeSources)
+            return parts + [action.goal, action.result, action.feedback, action.feedbackMessage]
+        }
+        guard parts.isEmpty else { return parts }
+        return [try DynamicMessageType(response.typeDescription, sources: response.typeSources)]
     }
 }
 

@@ -374,7 +374,7 @@ CLI and commit its output.
 
 - **A running node.** From Jazzy on, every node describes the types it uses in answer to
   `~/get_type_description`: `DynamicMessageType(response.typeDescription, sources: response.typeSources)`.
-- **The text of `.msg` and `.srv` files** by ROS name, for Humble or a file on disk:
+- **The text of `.msg`, `.srv` and `.action` files** by ROS name, for Humble or a file on disk:
   `DynamicMessageType(named: "nav_msgs/msg/Odometry", definitions: texts)`.
 - **A generated type**, so that one reader serves both: `DynamicMessageType(describing: Imu.self)`.
 
@@ -403,6 +403,16 @@ let service = try DynamicServiceType(describing: SetBoolSrv.self)  // or from a 
 let info = ServiceEventInfo(eventType: ServiceEventInfo.REQUEST_SENT, stamp: now, sequenceNumber: 1)
 let event = try service.encodeEvent(info, request: request)
 let schema = service.event.messageDefinition  // the definition as MCAP records it
+```
+
+A `DynamicActionType` has an action's goal, result and feedback and the types that are on the
+wire: the services `sendGoal` and `getResult` and the message of the feedback topic. A node
+describes the action, its two services and the feedback message, each by its name.
+
+```swift
+let action = try DynamicActionType(description)  // or from text, or `describing:` a generated action
+let feedback = try DynamicMessage(type: action.feedbackMessage, data: payload)
+let goalEvent = action.sendGoal.event  // nav2_msgs/action/NavigateToPose_SendGoal_Event
 ```
 
 ## Upstream IDL and regeneration
