@@ -26,7 +26,9 @@ final class ServiceEventTests: XCTestCase {
         // By its own name too.
         XCTAssertEqual(try DynamicMessageType(named: "std_srvs/srv/SetBool_Event", definitions: setBool), event)
         XCTAssertThrowsError(try DynamicMessageType(named: "std_srvs/srv/Trigger_Event", definitions: setBool)) {
-            XCTAssertEqual($0 as? DynamicTypeError, .missingType("std_srvs/srv/Trigger_Request", referrer: "std_srvs/srv/Trigger"))
+            XCTAssertEqual(
+                $0 as? DynamicTypeError,
+                .missingType("std_srvs/srv/Trigger_Request", referrer: "std_srvs/srv/Trigger"))
         }
     }
 
