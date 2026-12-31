@@ -4,9 +4,10 @@
 Usage: dynamic-fixtures.py <output file>
 
 For each type of TYPES the file holds what a node says of it in answer to
-`~/get_type_description` (the serialized response, so with its real numbers and texts), and
-messages with pseudo-random values that rclpy serialized, beside those values. It needs rclpy of
-Jazzy or later with test_msgs and sensor_msgs. rclpy leaves alignment padding uninitialized;
+`~/get_type_description` (the serialized response, so with its real numbers and texts), the
+definition that rosbag2 records for it, and messages with pseudo-random values that rclpy
+serialized, beside those values. It needs rclpy and rosbag2 of Kilted or later with test_msgs and
+sensor_msgs. rclpy leaves alignment padding uninitialized;
 the padding is written as zeros here, as the Swift encoder writes it.
 """
 import base64
@@ -23,6 +24,7 @@ from ament_index_python.packages import get_package_share_directory
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.serialization import serialize_message
+from rosbag2_py import LocalMessageDefinitionSource
 from rosidl_runtime_py.utilities import get_interface
 from type_description_interfaces.srv import GetTypeDescription
 
@@ -170,11 +172,22 @@ def main(output):
         answer = future.result()
         assert answer.successful, f"{name}: {answer.failure_reason}"
         entry = {"type": name, "answer": base64.b64encode(serialize_message(answer)).decode()}
+        entry["definition"] = recorded_definition(name)
         entry["messages"] = [] if name.endswith("WStrings") else samples(name, 0)
         entries.append(entry)
     # One type per line, so that a difference names it.
     lines = [json.dumps(entry, ensure_ascii=False, separators=(",", ":")) for entry in entries]
     Path(output).write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8")
+
+
+def recorded_definition(name):
+    """What rosbag2 writes as the schema of a channel of the type, of a service's events or of an
+    action's topics; None where it has none."""
+    try:
+        definition = LocalMessageDefinitionSource().get_full_text(name)
+    except RuntimeError:  # rosbag2 0.32 fails for an action that refers to no other type
+        return None
+    return definition.encoded_message_definition if definition.encoding == "ros2msg" else None
 
 
 def type_hash(name):

@@ -370,12 +370,14 @@ CLI and commit its output.
 ## Types that are known only at run time
 
 `SwiftROS2Dynamic` reads and writes messages for which no Swift type was generated. A
-`DynamicMessageType` is made from one of three sources:
+`DynamicMessageType` is made from one of four sources:
 
 - **A running node.** From Jazzy on, every node describes the types it uses in answer to
   `~/get_type_description`: `DynamicMessageType(response.typeDescription, sources: response.typeSources)`.
 - **The text of `.msg`, `.srv` and `.action` files** by ROS name, for Humble or a file on disk:
   `DynamicMessageType(named: "nav_msgs/msg/Odometry", definitions: texts)`.
+- **The definition in a recording**, the `ros2msg` schema of an MCAP channel:
+  `DynamicMessageType(named: "std_srvs/srv/SetBool_Event", messageDefinition: text)`.
 - **A generated type**, so that one reader serves both: `DynamicMessageType(describing: Imu.self)`.
 
 ```swift

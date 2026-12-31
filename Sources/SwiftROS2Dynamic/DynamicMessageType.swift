@@ -5,7 +5,8 @@
 ///
 /// The types that swift-ros2-gen writes are Swift types. This one is a value, made from what a
 /// running node says of its types (``init(_:sources:)``), from the text of `.msg` files
-/// (``init(named:definitions:)``) or from a generated type (``init(describing:distro:)``). A
+/// (``init(named:definitions:)``), from the definition in a recording
+/// (``init(named:messageDefinition:)``) or from a generated type (``init(describing:distro:)``). A
 /// ``DynamicMessage`` reads a serialized message along it, and ``encode(_:)`` writes one.
 ///
 /// A type made from a robot's answer is not trusted: one that contains itself, refers to a type

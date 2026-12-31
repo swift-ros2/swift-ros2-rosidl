@@ -24,9 +24,26 @@ extension DynamicMessageType {
         self = try table.type(named: name)
     }
 
+    /// Makes the type `name` from the text that a recording has for it: the schema of an MCAP
+    /// channel with the encoding `ros2msg`, as rosbag2 and ``messageDefinition`` write it.
+    ///
+    /// The text is the definition of `name` and then of every type it refers to, each after a line
+    /// of `=` and a line like `MSG: geometry_msgs/Pose`. For the events of a service and the
+    /// topics of an action rosbag2 writes the text of the `.srv` or `.action` file instead, under
+    /// `SRV: ` or `ACTION: `; `name` is the channel's type all the same,
+    /// `std_srvs/srv/SetBool_Event`. `builtin_interfaces/msg/Time` and `Duration` may be missing,
+    /// as in other readers of such text.
+    ///
+    /// An empty text is a message without fields. A recording that has no definition says so with
+    /// another encoding. IDL (`ros2idl`) is not read.
+    public init(named name: String, messageDefinition text: String) throws {
+        try self.init(named: name, definitions: DefinitionText.sections(of: text, for: name))
+    }
+
     /// The type `name` where rosidl derives it from the types that a file defines, or nil where a
-    /// file defines it.
+    /// file or a definition of its own does.
     private static func derived(_ name: String, from definitions: [String: String]) throws -> DynamicMessageType? {
+        if definitions[DefinitionText.fileType(of: name)] == nil, definitions[name] != nil { return nil }
         func service(_ suffix: String) throws -> DynamicServiceType? {
             try name.without(suffix: suffix).map { try DynamicServiceType(named: $0, definitions: definitions) }
         }
@@ -98,7 +115,9 @@ extension DynamicTypeTable {
         var pending = names
         while let name = pending.popLast() {
             guard entries[name] == nil else { continue }
-            let file = DefinitionText.fileType(of: name)
+            // The file comes first: a node lists its parts too, without a text.
+            let whole = DefinitionText.fileType(of: name)
+            let file = definitions[whole] == nil ? name : whole
             guard let text = definitions[file] else { continue }
             for (part, entry) in try DefinitionText.parts(of: file, text: text) where entries[part] == nil {
                 entries[part] = entry
@@ -130,16 +149,63 @@ enum DefinitionText {
         return (parts[0], parts[1], parts[2])
     }
 
-    /// What rosidl appends to the name of a file for the messages that the file defines.
-    private static let parts = [
-        "srv": ["_Request", "_Response"], "action": ["_Goal", "_Result", "_Feedback"],
-    ]
+    /// What rosidl appends to the name of a service for the messages it makes of it.
+    private static let serviceParts = ["_Request", "_Response", DynamicServiceType.eventSuffix]
 
-    /// The type whose file defines `name`: the service of a request or a response, the action of
-    /// a goal, a result or a feedback, else `name`.
+    /// What rosidl appends to the name of an action for the messages it makes of it.
+    private static let actionParts =
+        ["_Goal", "_Result", "_Feedback", DynamicActionType.feedbackMessageSuffix]
+        + serviceParts.flatMap { [DynamicActionType.sendGoalSuffix + $0, DynamicActionType.getResultSuffix + $0] }
+
+    /// The type whose file `name` comes from: the service or the action that it is a part of, else
+    /// `name`.
     static func fileType(of name: String) -> String {
-        let suffixes = split(name).flatMap { parts[$0.kind] } ?? []
+        let kind = split(name)?.kind
+        let suffixes = kind == "srv" ? serviceParts : kind == "action" ? actionParts : []
         return suffixes.lazy.compactMap { name.without(suffix: $0) }.first ?? name
+    }
+
+    /// The ROS name of the message that a definition calls `package/type`: of the kind `msg`, but
+    /// for a part of a service or an action, which only ``DynamicMessageType/messageDefinition``
+    /// refers to. No other type has an underscore in its name.
+    private static func messageName(_ package: String, _ type: String) -> String {
+        func isPart(_ suffixes: [String]) -> Bool { suffixes.contains { type.hasSuffix($0) } }
+        return "\(package)/\(isPart(actionParts) ? "action" : isPart(serviceParts) ? "srv" : "msg")/\(type)"
+    }
+
+    /// The definitions in `text`, a recorded definition of `name`, by the ROS name of their type.
+    static func sections(of text: String, for name: String) -> [String: String] {
+        let text = text.replacingOccurrences(of: "\r\n", with: "\n")
+        var sections: [(name: String?, lines: [Substring])] = [(name, [])]
+        var isHeader = false
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            // No line of a definition starts with "=".
+            if line.hasPrefix("==") {
+                isHeader = true
+            } else if isHeader {
+                sections.append((typeName(inHeader: line), []))
+                isHeader = false
+            } else {
+                sections[sections.count - 1].lines.append(line)
+            }
+        }
+        // rosbag2 starts with the header of a .srv or .action file: `name` has no text of its own.
+        if sections.count > 1, sections[0].lines.joined().allSatisfy(\.isWhitespace) { sections.removeFirst() }
+        let time = "int32 sec\nuint32 nanosec\n"
+        var definitions = ["builtin_interfaces/msg/Time": time, "builtin_interfaces/msg/Duration": time]
+        for case (let name?, let lines) in sections.reversed() {
+            definitions[name] = lines.joined(separator: "\n")
+        }
+        return definitions
+    }
+
+    /// `geometry_msgs/msg/Pose` for `MSG: geometry_msgs/Pose` and `std_srvs/srv/SetBool` for
+    /// `SRV: std_srvs/srv/SetBool`, or nil for a definition that is not read (`IDL: `).
+    private static func typeName(inHeader line: Substring) -> String? {
+        let words = line.split(whereSeparator: \.isWhitespace)
+        guard words.count == 2, ["MSG:", "SRV:", "ACTION:"].contains(words[0]) else { return nil }
+        let parts = words[1].split(separator: "/").map(String.init)
+        return parts.count == 2 ? messageName(parts[0], parts[1]) : String(words[1])
     }
 
     /// The types that `text`, the file of `name`, defines: the message, a service's request and
@@ -153,7 +219,7 @@ enum DefinitionText {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
         do {
             switch kind {
-            case "msg":
+            case _ where kind == "msg" || messageName(package, type) == name:
                 let file = try Parser.parseMessage(source: text, file: name, package: package, typeName: type)
                 return [(name, entry(file, lines: lines))]
             case "srv":
@@ -194,7 +260,7 @@ enum DefinitionText {
         switch type {
         case .primitive(let primitive): return .plain(plain(primitive))
         case .boundedString(_, let upperBound): return .plain(.string(maxLength: upperBound))
-        case .nested(let other, let name): return .message("\(other ?? package)/msg/\(name)")
+        case .nested(let other, let name): return .message(messageName(other ?? package, name))
         case .array(let element, let length):
             return .array(fieldType(element, package: package), length: length)
         case .sequence(let element, let upperBound):

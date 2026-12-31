@@ -75,7 +75,8 @@ extension DynamicTypeTable {
                         defaultValue: field.defaultValue.isEmpty ? nil : field.defaultValue)
                 })
         }
-        for source in sources {
+        // A part of a service or an action has a source without text: it is in the text of the whole.
+        for source in sources where !source.rawFileContents.isEmpty {
             guard let parts = try? DefinitionText.parts(of: source.typeName, text: source.rawFileContents) else {
                 continue
             }
