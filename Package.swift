@@ -26,6 +26,7 @@ let package = Package(
         .library(name: "ActionMsgs", targets: ["ActionMsgs"]),
         .library(name: "RclInterfaces", targets: ["RclInterfaces"]),
         .library(name: "TypeDescriptionInterfaces", targets: ["TypeDescriptionInterfaces"]),
+        .library(name: "ServiceMsgs", targets: ["ServiceMsgs"]),
         .library(name: "SwiftROS2Dynamic", targets: ["SwiftROS2Dynamic"]),
         .library(name: "SwiftROS2Gen", targets: ["SwiftROS2Gen"]),
         .executable(name: "swift-ros2-gen", targets: ["swift-ros2-gen"]),
@@ -44,14 +45,17 @@ let package = Package(
             dependencies: ["SwiftROS2CDR", "SwiftROS2Messages", "BuiltinInterfaces", "UniqueIdentifierMsgs"]),
         .target(name: "RclInterfaces", dependencies: ["SwiftROS2CDR", "SwiftROS2Messages", "BuiltinInterfaces"]),
         .target(name: "TypeDescriptionInterfaces", dependencies: ["SwiftROS2CDR", "SwiftROS2Messages"]),
+        .target(name: "ServiceMsgs", dependencies: ["SwiftROS2CDR", "SwiftROS2Messages", "BuiltinInterfaces"]),
         .target(
             name: "SwiftROS2Dynamic",
-            dependencies: ["SwiftROS2CDR", "SwiftROS2Messages", "TypeDescriptionInterfaces", "SwiftROS2Gen"]),
+            dependencies: [
+                "SwiftROS2CDR", "SwiftROS2Messages", "TypeDescriptionInterfaces", "ServiceMsgs", "SwiftROS2Gen",
+            ]),
         .executableTarget(
             name: "RosidlOracleCorpus",
             dependencies: [
                 "SwiftROS2CDR", "SwiftROS2Messages", "BuiltinInterfaces", "UniqueIdentifierMsgs", "ActionMsgs",
-                "RclInterfaces", "TypeDescriptionInterfaces",
+                "RclInterfaces", "TypeDescriptionInterfaces", "ServiceMsgs",
             ]),
         .target(name: "SwiftROS2Gen", path: "Sources/SwiftROS2Gen"),
         .executableTarget(
@@ -80,7 +84,7 @@ let package = Package(
             name: "SwiftROS2DynamicTests",
             dependencies: [
                 "SwiftROS2Dynamic", "SwiftROS2CDR", "SwiftROS2Messages", "BuiltinInterfaces", "UniqueIdentifierMsgs",
-                "ActionMsgs", "RclInterfaces", "TypeDescriptionInterfaces",
+                "ActionMsgs", "RclInterfaces", "TypeDescriptionInterfaces", "ServiceMsgs",
             ],
             path: "Tests/SwiftROS2DynamicTests", resources: [.copy("Resources")]),
         .testTarget(

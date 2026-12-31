@@ -38,14 +38,14 @@ struct DescribedType: Decodable {
         try GetTypeDescriptionResponse(from: CDRDecoder(data: answer))
     }
 
-    /// The described type of `message`: itself, or the request or response of a service.
+    /// The described type of `message`: itself, or the request, response or event of a service.
     func messageType(_ name: String) throws -> DynamicMessageType {
         let response = try response()
         guard type.contains("/srv/") else {
             return try DynamicMessageType(response.typeDescription, sources: response.typeSources)
         }
         let service = try DynamicServiceType(response.typeDescription, sources: response.typeSources)
-        return name.hasSuffix("_Request") ? service.request : service.response
+        return [service.request, service.response].first { $0.name == name } ?? service.event
     }
 }
 

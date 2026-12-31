@@ -10,9 +10,15 @@ extension DynamicMessageType {
     ///
     /// `definitions` holds the contents of the `.msg` or `.srv` file of each type by its ROS
     /// name (`geometry_msgs/msg/Pose`, `std_srvs/srv/SetBool`), with every type that `name`
-    /// refers to. A request or a response is named as rosidl names it,
-    /// `std_srvs/srv/SetBool_Request`, and is read from its service's text.
+    /// refers to. A request, a response or an event is named as rosidl names it,
+    /// `std_srvs/srv/SetBool_Request`, and is read from its service's text. An event needs no
+    /// definition of `service_msgs/msg/ServiceEventInfo`.
     public init(named name: String, definitions: [String: String]) throws {
+        if DefinitionText.split(name)?.kind == "srv", name.hasSuffix(DynamicServiceType.eventSuffix) {
+            let service = String(name.dropLast(DynamicServiceType.eventSuffix.count))
+            self = try DynamicServiceType(named: service, definitions: definitions).event
+            return
+        }
         var table = DynamicTypeTable()
         try table.add(definitionsFor: [name], in: definitions)
         self = try table.type(named: name)

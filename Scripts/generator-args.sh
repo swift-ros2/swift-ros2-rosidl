@@ -11,8 +11,9 @@ for distro in $DISTROS; do
   src=$distro
   [ "$distro" = rolling ] && src=lyrical
   packages="builtin_interfaces action_msgs rcl_interfaces"
-  # Nodes describe their types from Iron on: Humble has no type_description_interfaces.
-  [ "$distro" = humble ] || packages="$packages type_description_interfaces"
+  # Nodes describe their types and publish service events from Iron on: Humble has neither
+  # type_description_interfaces nor service_msgs.
+  [ "$distro" = humble ] || packages="$packages type_description_interfaces service_msgs"
   for pkg in $packages; do
     printf -- '--input\n%s=.idl/rcl_interfaces-%s/%s@%s\n' "$pkg" "$src" "$pkg" "$distro"
   done

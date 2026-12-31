@@ -10,4 +10,5 @@ builder:
         - ActionMsgs
         - RclInterfaces
         - TypeDescriptionInterfaces
+        - ServiceMsgs
         - SwiftROS2Dynamic

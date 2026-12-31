@@ -70,8 +70,17 @@ def scalar(rng, field_type):
     if field_type.startswith("string"):
         value = rng.choice(TEXTS)
         return value, value
-    message = get_interface(field_type.replace("/", "/msg/", 1) if field_type.count("/") == 1 else field_type)()
+    message = message_class(field_type)()
     return message, fill(rng, message)
+
+
+def message_class(field_type):
+    """The class of `geometry_msgs/Pose`, or of the request or response in a service's event."""
+    package, name = field_type.split("/")
+    for part in ("Request", "Response"):
+        if name.endswith(f"_{part}"):
+            return getattr(get_interface(f"{package}/srv/{name.removesuffix(f'_{part}')}"), part)
+    return get_interface(f"{package}/msg/{name}")
 
 
 def fill(rng, message):
@@ -103,10 +112,11 @@ def samples(name, seed):
     interface = get_interface(name)
     parts = {"": interface}
     if "/srv/" in name:
-        parts = {"_Request": interface.Request, "_Response": interface.Response}
+        parts = {"_Request": interface.Request, "_Response": interface.Response, "_Event": interface.Event}
     result = []
     for suffix, part in parts.items():
-        for index in range(2):
+        # An event has a request and a response at random: enough of them for every case.
+        for index in range(8 if suffix == "_Event" else 2):
             message = part()
             values = fill(random.Random(f"{name}{suffix}{index}{seed}"), message)
             result.append({"type": name + suffix, "values": values, "data": serialized(message)})

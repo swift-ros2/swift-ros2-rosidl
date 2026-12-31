@@ -19,6 +19,7 @@ the transports and node API in [swift-ros2](https://github.com/swift-ros2/swift-
 | `ActionMsgs` | `GoalInfo`, `GoalStatus`, `GoalStatusArray`, `CancelGoalSrv` |
 | `RclInterfaces` | parameter messages and services |
 | `TypeDescriptionInterfaces` | `TypeDescription`, `GetTypeDescriptionSrv`: how a node describes its types (Jazzy and later) |
+| `ServiceMsgs` | `ServiceEventInfo`: what a service event says of the call (Jazzy and later) |
 | `SwiftROS2Dynamic` | `DynamicMessageType`, `DynamicMessage`: messages of types that are known only at run time |
 | `SwiftROS2Gen`, `swift-ros2-gen`, `SwiftROS2GenPlugin` | the code generator |
 
@@ -392,6 +393,17 @@ let request = try DynamicServiceType(description).request.encode(["mode": 2, "al
 value that does not fit. A type also has its constants and the comments above them, from the
 definition's text. A description comes from the network, so a type that contains itself or is
 larger than `DynamicTypeLimits` cannot be made. `wstring` fields are not read.
+
+A service also has the type of its events, `std_srvs/srv/SetBool_Event`, which nodes with service
+introspection publish and rosbag2 records on `<service>/_service_event`. `encodeEvent` writes one
+around a request or a response that is serialized already:
+
+```swift
+let service = try DynamicServiceType(describing: SetBoolSrv.self)  // or from a node, or from text
+let info = ServiceEventInfo(eventType: ServiceEventInfo.REQUEST_SENT, stamp: now, sequenceNumber: 1)
+let event = try service.encodeEvent(info, request: request)
+let schema = service.event.messageDefinition  // the definition as MCAP records it
+```
 
 ## Upstream IDL and regeneration
 
