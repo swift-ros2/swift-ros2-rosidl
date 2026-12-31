@@ -1,5 +1,5 @@
 // DefinitionText.swift
-// Types from the text of .msg and .srv files, read with the generator's parser.
+// Types from the text of .msg, .srv and .action files, read with the generator's parser.
 
 import Foundation
 import SwiftROS2Gen
@@ -8,34 +8,86 @@ import SwiftROS2Messages
 extension DynamicMessageType {
     /// Makes the type `name` from the text of message definitions.
     ///
-    /// `definitions` holds the contents of the `.msg` or `.srv` file of each type by its ROS
-    /// name (`geometry_msgs/msg/Pose`, `std_srvs/srv/SetBool`), with every type that `name`
-    /// refers to. A request, a response or an event is named as rosidl names it,
-    /// `std_srvs/srv/SetBool_Request`, and is read from its service's text. An event needs no
-    /// definition of `service_msgs/msg/ServiceEventInfo`.
+    /// `definitions` holds the contents of the `.msg`, `.srv` or `.action` file of each type by
+    /// its ROS name (`geometry_msgs/msg/Pose`, `std_srvs/srv/SetBool`), with every type that
+    /// `name` refers to. A part of a service or an action is named as rosidl names it,
+    /// `std_srvs/srv/SetBool_Request` or `nav2_msgs/action/Wait_FeedbackMessage`, and is read from
+    /// the text of the whole. What rosidl adds to it, such as
+    /// `service_msgs/msg/ServiceEventInfo` in an event, needs no definition.
     public init(named name: String, definitions: [String: String]) throws {
-        if DefinitionText.split(name)?.kind == "srv", name.hasSuffix(DynamicServiceType.eventSuffix) {
-            let service = String(name.dropLast(DynamicServiceType.eventSuffix.count))
-            self = try DynamicServiceType(named: service, definitions: definitions).event
+        if let derived = try Self.derived(name, from: definitions) {
+            self = derived
             return
         }
         var table = DynamicTypeTable()
         try table.add(definitionsFor: [name], in: definitions)
         self = try table.type(named: name)
     }
+
+    /// The type `name` where rosidl derives it from the types that a file defines, or nil where a
+    /// file defines it.
+    private static func derived(_ name: String, from definitions: [String: String]) throws -> DynamicMessageType? {
+        func service(_ suffix: String) throws -> DynamicServiceType? {
+            try name.without(suffix: suffix).map { try DynamicServiceType(named: $0, definitions: definitions) }
+        }
+        switch DefinitionText.split(name)?.kind {
+        case "srv":
+            return try service(DynamicServiceType.eventSuffix)?.event
+        case "action":
+            if let action = name.without(suffix: DynamicActionType.feedbackMessageSuffix) {
+                return try DynamicActionType(named: action, definitions: definitions).feedbackMessage
+            }
+            return try service(DynamicServiceType.eventSuffix)?.event ?? service("_Request")?.request
+                ?? service("_Response")?.response
+        default:
+            return nil
+        }
+    }
 }
 
 extension DynamicServiceType {
     /// Makes the service type `name` (`std_srvs/srv/SetBool`) from the text of definitions, as
-    /// ``DynamicMessageType/init(named:definitions:)`` does a message type.
+    /// ``DynamicMessageType/init(named:definitions:)`` does a message type. The two services of an
+    /// action (`nav2_msgs/action/Wait_SendGoal`) are read from the action's text.
     public init(named name: String, definitions: [String: String]) throws {
-        guard DefinitionText.split(name)?.kind == "srv" else { throw DynamicTypeError.notAService(name) }
+        let kind = DefinitionText.split(name)?.kind
+        if kind == "action", let action = name.without(suffix: DynamicActionType.sendGoalSuffix) {
+            self = try DynamicActionType(named: action, definitions: definitions).sendGoal
+            return
+        }
+        if kind == "action", let action = name.without(suffix: DynamicActionType.getResultSuffix) {
+            self = try DynamicActionType(named: action, definitions: definitions).getResult
+            return
+        }
+        guard kind == "srv" else { throw DynamicTypeError.notAService(name) }
         var table = DynamicTypeTable()
         let parts = (request: name + "_Request", response: name + "_Response")
         try table.add(definitionsFor: [parts.request, parts.response], in: definitions)
         self.init(
             name: name, request: try table.type(named: parts.request, referrer: name),
             response: try table.type(named: parts.response, referrer: name))
+    }
+}
+
+extension DynamicActionType {
+    /// Makes the action type `name` (`nav2_msgs/action/Wait`) from the text of definitions, as
+    /// ``DynamicMessageType/init(named:definitions:)`` does a message type.
+    public init(named name: String, definitions: [String: String]) throws {
+        guard DefinitionText.split(name)?.kind == "action" else { throw DynamicTypeError.notAnAction(name) }
+        var table = DynamicTypeTable()
+        let parts = (goal: name + "_Goal", result: name + "_Result", feedback: name + "_Feedback")
+        try table.add(definitionsFor: [parts.goal, parts.result, parts.feedback], in: definitions)
+        self.init(
+            name: name, goal: try table.type(named: parts.goal, referrer: name),
+            result: try table.type(named: parts.result, referrer: name),
+            feedback: try table.type(named: parts.feedback, referrer: name))
+    }
+}
+
+extension String {
+    /// The string before `suffix`, or nil where it does not end in it.
+    fileprivate func without(suffix: String) -> String? {
+        hasSuffix(suffix) ? String(dropLast(suffix.count)) : nil
     }
 }
 
@@ -69,7 +121,7 @@ extension DynamicTypeTable.FieldType {
     }
 }
 
-/// The text of a `.msg` or `.srv` file.
+/// The text of a `.msg`, `.srv` or `.action` file.
 enum DefinitionText {
     /// `std_srvs/srv/SetBool` in its three parts, or nil for another form.
     static func split(_ name: String) -> (package: String, kind: String, type: String)? {
@@ -78,17 +130,20 @@ enum DefinitionText {
         return (parts[0], parts[1], parts[2])
     }
 
-    /// The type whose file defines `name`: the service of a request or a response, else `name`.
+    /// What rosidl appends to the name of a file for the messages that the file defines.
+    private static let parts = [
+        "srv": ["_Request", "_Response"], "action": ["_Goal", "_Result", "_Feedback"],
+    ]
+
+    /// The type whose file defines `name`: the service of a request or a response, the action of
+    /// a goal, a result or a feedback, else `name`.
     static func fileType(of name: String) -> String {
-        guard split(name)?.kind == "srv" else { return name }
-        for suffix in ["_Request", "_Response"] where name.hasSuffix(suffix) {
-            return String(name.dropLast(suffix.count))
-        }
-        return name
+        let suffixes = split(name).flatMap { parts[$0.kind] } ?? []
+        return suffixes.lazy.compactMap { name.without(suffix: $0) }.first ?? name
     }
 
-    /// The types that `text`, the file of `name`, defines: the message, or a service's request
-    /// and response.
+    /// The types that `text`, the file of `name`, defines: the message, a service's request and
+    /// response, or an action's goal, result and feedback.
     static func parts(of name: String, text: String) throws -> [(String, DynamicTypeTable.Entry)] {
         guard let (package, kind, type) = split(name) else {
             throw DynamicTypeError.invalidDefinition(type: name, reason: "not a name of the form package/msg/Type")
@@ -106,6 +161,13 @@ enum DefinitionText {
                 return [
                     (name + "_Request", entry(file.request, lines: lines)),
                     (name + "_Response", entry(file.response, lines: lines)),
+                ]
+            case "action":
+                let file = try Parser.parseAction(source: text, file: name, package: package, typeName: type)
+                return [
+                    (name + "_Goal", entry(file.goal, lines: lines)),
+                    (name + "_Result", entry(file.result, lines: lines)),
+                    (name + "_Feedback", entry(file.feedback, lines: lines)),
                 ]
             default:
                 throw DynamicTypeError.invalidDefinition(type: name, reason: "'\(kind)' files are not read")

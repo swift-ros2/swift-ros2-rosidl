@@ -49,7 +49,8 @@ let package = Package(
         .target(
             name: "SwiftROS2Dynamic",
             dependencies: [
-                "SwiftROS2CDR", "SwiftROS2Messages", "TypeDescriptionInterfaces", "ServiceMsgs", "SwiftROS2Gen",
+                "SwiftROS2CDR", "SwiftROS2Messages", "BuiltinInterfaces", "UniqueIdentifierMsgs",
+                "TypeDescriptionInterfaces", "ServiceMsgs", "SwiftROS2Gen",
             ]),
         .executableTarget(
             name: "RosidlOracleCorpus",

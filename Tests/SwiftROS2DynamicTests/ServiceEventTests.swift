@@ -70,10 +70,8 @@ final class ServiceEventTests: XCTestCase {
     /// parts of an event stand at another alignment than a message of their own.
     func testWritesTheEventsRclpyWrites() throws {
         var count = 0
-        for described in DescribedType.all where described.type.contains("/srv/") {
-            let response = try described.response()
-            let service = try DynamicServiceType(response.typeDescription, sources: response.typeSources)
-            for sample in described.messages where sample.type.hasSuffix("_Event") {
+        for (described, service) in try DescribedType.all.flatMap({ type in try type.services().map { (type, $0) } }) {
+            for sample in described.messages where sample.type == service.event.name {
                 guard case .object(let info)? = sample.values?["info"] else { continue }
                 func part(_ name: String, _ type: DynamicMessageType) throws -> Data? {
                     guard case .array(let elements)? = sample.values?[name], case .object(let values)? = elements.first
@@ -90,7 +88,7 @@ final class ServiceEventTests: XCTestCase {
                 count += 1
             }
         }
-        XCTAssertEqual(count, 16)
+        XCTAssertEqual(count, 48)
     }
 
     /// Arrays of every kind, a string that is not UTF-8 and a NaN pass bit by bit.

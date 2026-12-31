@@ -32,17 +32,38 @@ extension DynamicServiceType {
         let name = description.typeDescription.typeName
         // rosidl describes a service as a type of three messages. The third, the event, is not
         // read: ``event`` makes it from the other two.
-        func part(_ field: String) throws -> DynamicMessageType {
-            guard let part = table.entries[name]?.fields.first(where: { $0.name == field }),
-                case .message(let type) = part.type
-            else { throw DynamicTypeError.notAService(name) }
-            return try table.type(named: type, referrer: name)
-        }
-        self.init(name: name, request: try part("request_message"), response: try part("response_message"))
+        guard let request = try table.type(ofField: "request_message", in: name),
+            let response = try table.type(ofField: "response_message", in: name)
+        else { throw DynamicTypeError.notAService(name) }
+        self.init(name: name, request: request, response: response)
+    }
+}
+
+extension DynamicActionType {
+    /// Makes the action type that a node described in answer to
+    /// `type_description_interfaces/srv/GetTypeDescription`. `sources` are the answer's
+    /// `type_sources`, as for ``DynamicMessageType/init(_:sources:)``.
+    public init(_ description: TypeDescription, sources: [TypeSource] = []) throws {
+        var table = try DynamicTypeTable(description, sources: sources)
+        let name = description.typeDescription.typeName
+        // rosidl describes an action as a type of these three, its two services and its feedback
+        // message, which are made from the three.
+        guard let goal = try table.type(ofField: "goal", in: name),
+            let result = try table.type(ofField: "result", in: name),
+            let feedback = try table.type(ofField: "feedback", in: name)
+        else { throw DynamicTypeError.notAnAction(name) }
+        self.init(name: name, goal: goal, result: result, feedback: feedback)
     }
 }
 
 extension DynamicTypeTable {
+    /// The message type of `field` in the type `name`, or nil where it has no such field.
+    fileprivate mutating func type(ofField field: String, in name: String) throws -> DynamicMessageType? {
+        guard let field = entries[name]?.fields.first(where: { $0.name == field }), case .message(let type) = field.type
+        else { return nil }
+        return try self.type(named: type, referrer: name)
+    }
+
     init(_ description: TypeDescription, sources: [TypeSource]) throws {
         self.init()
         for type in [description.typeDescription] + description.referencedTypeDescriptions
