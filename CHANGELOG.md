@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.6.0
+
+`SwiftROS2Dynamic` knows actions, the events of services and the definitions in a recording, so a
+tool can record a robot's service calls and action goals and read a rosbag2 file whose types it
+was not built with. The wire bytes, the type hashes and the generated code of existing types do not
+change.
 
 ### Added
 
