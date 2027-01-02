@@ -77,7 +77,10 @@ extension DynamicTypeTable {
         }
         // A part of a service or an action has a source without text: it is in the text of the whole.
         for source in sources where !source.rawFileContents.isEmpty {
-            guard let parts = try? DefinitionText.parts(of: source.typeName, text: source.rawFileContents) else {
+            // rosidl compiles the text into a node without its last newline, but counts it:
+            // rmw_cyclonedds_cpp sends as many bytes as were counted, so a NUL ends the text.
+            let text = String(source.rawFileContents.prefix { $0 != "\0" })
+            guard let parts = try? DefinitionText.parts(of: source.typeName, text: text) else {
                 continue
             }
             for (name, part) in parts where entries[name] != nil {
