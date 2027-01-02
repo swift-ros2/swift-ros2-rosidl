@@ -65,6 +65,31 @@ final class DescribedTypeTests: XCTestCase {
         XCTAssertEqual(type.constantGroups.map(\.constants).last?.upperBound, type.constants.count)
     }
 
+    /// A node on rmw_cyclonedds_cpp ends the text of a source with a NUL where the file has its
+    /// last newline, and what follows a NUL is no text.
+    func testReadsTheSourcesOfANodeOnCycloneDDS() throws {
+        for end in ["\0", "\0\u{1}x"] {
+            for described in DescribedType.all where !described.type.hasSuffix("WStrings") {
+                let response = try described.response()
+                let sources = response.typeSources.map {
+                    TypeSource(
+                        typeName: $0.typeName, encoding: $0.encoding,
+                        rawFileContents: $0.rawFileContents.isEmpty ? "" : $0.rawFileContents + end)
+                }
+                func assertEqual<T: Equatable>(_ type: (TypeDescription, [TypeSource]) throws -> T) throws {
+                    XCTAssertEqual(
+                        try type(response.typeDescription, sources),
+                        try type(response.typeDescription, response.typeSources), described.type)
+                }
+                if described.type.contains("/srv/") {
+                    try assertEqual { try DynamicServiceType($0, sources: $1) }
+                } else {
+                    try assertEqual { try DynamicMessageType($0, sources: $1) }
+                }
+            }
+        }
+    }
+
     func testAMessageWithoutFields() throws {
         let type = try DescribedType.named("test_msgs/msg/Empty").messageType("")
         XCTAssertTrue(type.fields.isEmpty)

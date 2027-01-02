@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1
+
+### Fixed
+
+- A type that a node on `rmw_cyclonedds_cpp` described has its constants. The node ends the text of
+  a definition with a NUL, which made the text unreadable and left the type without them.
+
 ## 1.5.0
 
 `SwiftROS2Dynamic` reads and writes messages of types that are known only at run time, so a tool
