@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A type that a node on `rmw_cyclonedds_cpp` described has its constants. The node ends the text of
+  a definition with a NUL, which made the text unreadable and left the type without them.
+
 ## 1.6.0
 
 `SwiftROS2Dynamic` knows actions, the events of services and the definitions in a recording, so a
